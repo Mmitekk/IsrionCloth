@@ -1,13 +1,13 @@
-# Unreal Engine build & temporary artifacts
+# Unreal Engine plugin build artifacts
 Binaries/
 Intermediate/
 Saved/
 DerivedDataCache/
 .vs/
-*.pdb
-*.obj
-*.exp
-*.lib
-*.dll
+*.sln
+*.suo
+*.opensdf
+*.sdf
 *.tmp
 *.log
+.work-report/section.tmp.md
