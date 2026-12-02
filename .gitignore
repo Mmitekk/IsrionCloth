@@ -1,0 +1,13 @@
+# Unreal Engine build & temporary artifacts
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+*.pdb
+*.obj
+*.exp
+*.lib
+*.dll
+*.tmp
+*.log

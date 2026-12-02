@@ -1,0 +1,43 @@
+{
+	"FileVersion": 3,
+	"Version": 2,
+	"VersionName": "1.1.0",
+	"FriendlyName": "Isrion Cloth",
+	"Description": "Автоматическая симуляция тканей на базе Chaos Cloth для UE 5.8: 8 пресетов, кисть весов в Static Mesh Editor, Live Preview, режим укрытия персонажа, кастомные каналы коллизии и обновление с GitHub.",
+	"Category": "Physics",
+	"CreatedBy": "Isrion Team",
+	"CreatedByURL": "https://github.com/Mmitekk/IsrionCloth",
+	"DocsURL": "https://github.com/Mmitekk/IsrionCloth",
+	"MarketplaceURL": "",
+	"SupportURL": "https://github.com/Mmitekk/IsrionCloth/issues",
+	"EngineVersion": "5.8.0",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"SupportedTargetPlatforms": [
+		"Win64"
+	],
+	"Modules": [
+		{
+			"Name": "IsrionCloth",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "IsrionClothEditor",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "GeometryScripting",
+			"Enabled": true
+		},
+		{
+			"Name": "ChaosCloth",
+			"Enabled": true
+		}
+	]
+}
