@@ -1,8 +1,8 @@
 <!-- work-report
 scope: IsrionCloth
 root: C:\UE\KingdomOfIsrion\Plugins\IsrionCloth
-updated: 2026-12-04T11:46:29.841Z
-status: v1.2.0 собрана, проверена автотестами, публикуется GitHub Release v1.2.0
+updated: 2026-12-04T13:28:25.829Z
+status: v1.2.1 собрана, проверена автотестами (вкл. GameWorldDrapeCollision) и публикуется в GitHub Release v1.2.1
 -->
 
 <!-- stage-list
@@ -10,29 +10,30 @@ status: v1.2.0 собрана, проверена автотестами, пуб
 [done] Оптимизация памяти, фикс генерации SKM и целостности швов — устранена утечка 40 ГБ ОЗУ, исправлена ошибка `skin weight attributes`, добавлена сварка UV-швов (`FMergeCoincidentMeshEdges`) и пересчёт тангентов для `ClothMappingDataLODs`.
 [done] Живой Live Preview и коллизия с персонажами — реализован прямой синхронный шаг Chaos Cloth + проброс данных в GPU-рендер для Static Mesh Editor, автоматическое взаимодействие с `PhysicsAsset` и `UCapsuleComponent` персонажей, и `UActorFactoryIsrionCloth` для перетаскивания `DA_*_ClothProfile` на уровень.
 [done] Документация и автопроверка — добавлен скриншот `docs/preview.png`, двуязычные RU/EN `README.md` и `README.html` с переключением языков, тест `SelfCollisionStableNoExplosion` (PASS: `MaxDispCm=20.33`).
-[todo] Визуальная приёмка в живом редакторе и PIE — проверить в UE Editor `Self-Collision`, плавное обволакивание за шторой в PIE и кнопку обновления до именного релиза `v1.2.0`.
+[todo] Визуальная приёмка в живом редакторе и PIE — проверить в PIE обволакивание персонажа шторой и автофолбэк капсулы при снятой галочке.
 [done] Релиз v1.1.0, GitHub-репозиторий и автообновление — добавлен `FIsrionClothGitUpdater`, русские подсказки, режим укрытия, кастомные каналы коллизии; плагин подготовлен и публикуется в `D:\GitHub\IsrionCloth` (`github.com/Mmitekk/IsrionCloth`).
 [done] Релиз v1.2.0: фикс Self-Collision, обволакивания и GitHub Releases — исправлен взрыв самоколлизии, убраны зацепы ткани за персонажем, апдейтер переведён на GitHub Releases API с живым отображением версии.
+[done] Хотфикс v1.2.1: нативный ClothCollisionSource для режима укрытия и кастомных каналов — переведено на `UPhysicsAsset` + `AddClothCollisionSource`, подтверждено тестом `GameWorldDrapeCollision` (`CachedSpheres=2 CachedConns=1 PushCm=122.00`).
 -->
 
 # Плагин IsrionCloth (UE 5.8)
 
-_Updated: 2026-12-04 16:46 · Status: v1.2.0 собрана, проверена автотестами, публикуется GitHub Release v1.2.0 · Scope: IsrionCloth_
+_Updated: 2026-12-04 18:28 · Status: v1.2.1 собрана, проверена автотестами (вкл. GameWorldDrapeCollision) и публикуется в GitHub Release v1.2.1 · Scope: IsrionCloth_
 
 <!-- state -->
 ## Текущее состояние
 
-**Где остановились:** Выпущена версия `IsrionCloth v1.2.0`: исправлены взрыв `Self-Collision` на двусторонних шторах и зацепы/растяжение ткани в режиме укрытия, апдейтер переведён на GitHub Releases API с живым чтением версии с диска, добавлен скриншот `docs/preview.png` и двуязычные RU/EN `README.md` и `README.html` с переключением языков, готовится публикация и создание именного GitHub Release `v1.2.0`.
+**Где остановились:** Выпущен хотфикс `IsrionCloth v1.2.1`: исправлена неработающая в PIE коллизия в режиме «Обволакивать персонажа (укрытие)» — гладкая капсула укрытия (и все кастомные не-скелетные примитивы) переведены с затираемого `SimInst.AddExternalCollisions(...)` на нативный `AddClothCollisionSource` с временным `UPhysicsAsset`, привязанным к кости `0` скелета персонажа.
 
 **Что проверено:**
-- `Build.bat KingdomOfIsrionEditor Win64 Development` — успешно (exit code 0, все 18 действий).
-- `UnrealEditor-Cmd.exe ... -run=IsrionClothInspect -Mesh="/Game/World/_GENERATED/Tripo_Temp/Shtori/velvet_curtains_98d76a77/StaticMeshes/velvet_curtains_98d76a77.velvet_curtains_98d76a77"` — `=== ISRION CLOTH INSPECT: ALL CHECKS PASS ===` (`SimMeshWeldedNoTears PhysVerts=1489 PhysTris=2999`, `ClothMappingTangentsValid=16239/16239`, `LivePreviewClothMoves MaxDispCm=78.19`, `ExternalCapsuleCollision PostColliderDeltaCm=70.39`, `DrapeAndCustomChannelAPI MaxDistScale=1.31 CustomChanResp=1`, `SelfCollisionStableNoExplosion SafeCfg=1 NaN=0 MaxDispCm=20.33`, `PeakPhysMB=2575.3`).
+- `Build.bat KingdomOfIsrionEditor Win64 Development` — успешно (exit code 0).
+- `UnrealEditor-Cmd.exe ... -run=IsrionClothInspect -Mesh="/Game/World/_GENERATED/Tripo_Temp/Shtori/velvet_curtains_98d76a77/StaticMeshes/velvet_curtains_98d76a77.velvet_curtains_98d76a77"` — `=== ISRION CLOTH INSPECT: ALL CHECKS PASS ===`, включая новый тест `GameWorldDrapeCollision` (`SourcesNear=1 CachedSpheres=2 CachedConns=1 SourcesFar=0 PushCm=122.00`) и `SelfCollisionStableNoExplosion` (`MaxDispCm=20.33`).
 
-**Следующий шаг:** Визуально проверить в Unreal Editor: включить `Self-Collision` в Live Preview на `velvet_curtains_98d76a77`, перегенерировать `SKM_velvet_curtains_98d76a77_Cloth` и проверить в PIE плавное обволакивание без зацепов и кнопку обновления с GitHub Releases (`v1.2.0`).
+**Следующий шаг:** Проверить в живом PIE в Unreal Editor на `velvet_curtains_98d76a77` столкновение персонажа со шторой как при включённой галочке «Обволакивать персонажа (укрытие)», так и при выключенной (а также кнопку обновления до `v1.2.1`).
 
 **Не повторять:**
-- Не включать сырой треугольный `Config->bUseSelfCollisions = true` с `SelfCollisionThickness = 2.0–3.0 см` на тонких двусторонних шторах (толщина стенки ~0.8 см) — передняя и задняя стенки стартуют в пересечении и взрываются шипами. Использовать `bUseSelfCollisionSpheres = true` с радиусом, ограниченным `<= 28%` медианной длины ребра (`<= 0.60 см`), и обязательным `PhysMesh.BuildSelfCollisionData(SafeRadius * CullMultiplier)`.
-- Не накладывать одновременно `PhysicsAsset` костей, внешнюю капсулу и дополнительную сферу головы в режиме укрытия, не ставить `Friction = 0.85` и `bUseCCD = true` и не дублировать `DrapeClearanceCm` и в радиусе капсулы, и в `CollisionThickness` — это создаёт «липучку» и застревание вершин ткани внутри коллайдера на 2–3 метра за уходящим персонажем. В режиме укрытия использовать ОДНУ гладкую полную капсулу с `Friction <= 0.22`, `SubdivisionCount >= 2` и жёсткими тезерами (`TetherScale = 1.015`).
+- Никогда не передавать динамические коллайдеры персонажа/кастомных каналов в PIE через `SimInst.AddExternalCollisions(...)` внутри `TickComponent`: при включённом `bCollideWithEnvironment` / `bForceCollisionUpdate` движок в `FSkeletalMeshComponentClothTickFunction` вызывает `ClearExternalCollisions()` сразу после `TickComponent`, полностью стирая добавленные коллайдеры до шага `Simulate()`.
+- Всегда подавать динамические коллайдеры через нативный `USkeletalMeshComponent::AddClothCollisionSource(TargetSkelComp, TransientPhysicsAsset)` (`SphylElems` / `SphereElems`), а при использовании родного `PhysicsAsset` персонажа проверять, что в нём реально есть `SphylElems` или `SphereElems` (иначе `FClothCollisionSource` извлечёт 0 примитивов).
 
 <!-- stages -->
 ## Этапы
@@ -43,24 +44,23 @@ _Updated: 2026-12-04 16:46 · Status: v1.2.0 собрана, проверена 
 | Оптимизация памяти, фикс генерации SKM и целостности швов | ✅ done | устранена утечка 40 ГБ ОЗУ, исправлена ошибка `skin weight attributes`, добавлена сварка UV-швов (`FMergeCoincidentMeshEdges`) и пересчёт тангентов для `ClothMappingDataLODs`. |
 | Живой Live Preview и коллизия с персонажами | ✅ done | реализован прямой синхронный шаг Chaos Cloth + проброс данных в GPU-рендер для Static Mesh Editor, автоматическое взаимодействие с `PhysicsAsset` и `UCapsuleComponent` персонажей, и `UActorFactoryIsrionCloth` для перетаскивания `DA_*_ClothProfile` на уровень. |
 | Документация и автопроверка | ✅ done | добавлен скриншот `docs/preview.png`, двуязычные RU/EN `README.md` и `README.html` с переключением языков, тест `SelfCollisionStableNoExplosion` (PASS: `MaxDispCm=20.33`). |
-| Визуальная приёмка в живом редакторе и PIE | ⏳ not started | проверить в UE Editor `Self-Collision`, плавное обволакивание за шторой в PIE и кнопку обновления до именного релиза `v1.2.0`. |
+| Визуальная приёмка в живом редакторе и PIE | ⏳ not started | проверить в PIE обволакивание персонажа шторой и автофолбэк капсулы при снятой галочке. |
 | Релиз v1.1.0, GitHub-репозиторий и автообновление | ✅ done | добавлен `FIsrionClothGitUpdater`, русские подсказки, режим укрытия, кастомные каналы коллизии; плагин подготовлен и публикуется в `D:\GitHub\IsrionCloth` (`github.com/Mmitekk/IsrionCloth`). |
 | Релиз v1.2.0: фикс Self-Collision, обволакивания и GitHub Releases | ✅ done | исправлен взрыв самоколлизии, убраны зацепы ткани за персонажем, апдейтер переведён на GitHub Releases API с живым отображением версии. |
+| Хотфикс v1.2.1: нативный ClothCollisionSource для режима укрытия и кастомных каналов | ✅ done | переведено на `UPhysicsAsset` + `AddClothCollisionSource`, подтверждено тестом `GameWorldDrapeCollision` (`CachedSpheres=2 CachedConns=1 PushCm=122.00`). |
 
 <!-- howto -->
 ## Как продолжить
 
-**Окружение:** Windows 11, UE 5.8 (`H:\Unreal Projects\UE_5.8`), проект `C:\UE\KingdomOfIsrion`, папка плагина `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth`, git-репозиторий `D:\GitHub\IsrionCloth` (`https://github.com/Mmitekk/IsrionCloth`, ветка `main`, релизы `gh release`).
+**Окружение:** Windows 11, UE 5.8 (`H:\Unreal Projects\UE_5.8`), проект `C:\UE\KingdomOfIsrion`, папка плагина `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth`, git-репозиторий `D:\GitHub\IsrionCloth` (`https://github.com/Mmitekk/IsrionCloth`, релизы `gh release`).
 
 **Команды:**
 - Сборка: `& "H:\Unreal Projects\UE_5.8\Engine\Build\BatchFiles\Build.bat" KingdomOfIsrionEditor Win64 Development "C:\UE\KingdomOfIsrion\KingdomOfIsrion.uproject" -waitmutex`
 - Автотест: `& "H:\Unreal Projects\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "C:\UE\KingdomOfIsrion\KingdomOfIsrion.uproject" -run=IsrionClothInspect -Mesh="/Game/World/_GENERATED/Tripo_Temp/Shtori/velvet_curtains_98d76a77/StaticMeshes/velvet_curtains_98d76a77.velvet_curtains_98d76a77" -unattended -nop4 -nosplash -NullRHI`
-- Релиз на GitHub: `gh release create vX.Y.Z --repo Mmitekk/IsrionCloth --title "IsrionCloth vX.Y.Z" --notes "..."`
 
 **Точки входа:**
-- `Source/IsrionCloth/Private/IsrionClothPresetLibrary.cpp`, `IsrionClothComponent.cpp`
-- `Source/IsrionClothEditor/Private/IsrionClothAssetFactory.cpp`, `IsrionClothGitUpdater.cpp`, `IsrionClothEditorToolkit.cpp`
-- Документация и скриншот: `docs/preview.png`, `README.md`, `README.html`
+- `Source/IsrionCloth/Private/IsrionClothComponent.cpp` (`GetOrBuildSmoothCapsulePhysicsAsset`, `UpdateDynamicClothCollisions`, `StepClothSimulationManual`)
+- `Source/IsrionClothEditor/Private/IsrionClothInspectCommandlet.cpp` (`GameWorldDrapeCollision`)
 
 <!-- task:1 -->
 ## Задача 1 — Исправление разрыва полигонов, Live Preview, коллизии с персонажем и README — 2026-12-02
@@ -198,3 +198,39 @@ _Updated: 2026-12-04 16:46 · Status: v1.2.0 собрана, проверена 
 
 ### Ответ пользователю
 > Все 4 задачи выполнены и выпущен именной GitHub Release `v1.2.0`: добавлен скриншот `docs/preview.png` перед текстом и двуязычные RU/EN `README.md` (в стиле `ObsHiddenChat`) и `README.html`; апдейтер переведён на GitHub Releases API с живым чтением и записью версии в `IsrionCloth.uplugin`; исправлен взрыв `Self-Collision` (переход на сферический `bUseSelfCollisionSpheres` + `BuildSelfCollisionData` с авто-ограничением радиуса по длине ребра, тест `MaxDispCm=20.33 см` без NaN); полностью переработан режим обволакивания (убраны двойные коллайдеры, «липучее» трение 0.85 и застревание от CCD — теперь используется одна гладкая полная капсула с плавным скольжением).
+
+<!-- task:4 -->
+## Задача 4 — v1.2.1: исправление коллизии в режиме «Обволакивать персонажа» через нативный ClothCollisionSource — 2026-12-04
+
+**Агент:** Antigravity
+
+### Запрос пользователя
+> 1) Сейчас через галочку "Обволакивать персонажа (укрытие)" симуляция столкновения вообще не работает. С локальным ветром работает.
+> Если галочку "Обволакивать персонажа (укрытие)" снять, то симуляция работает, но, соответственно персонаж проходит сквозь ткань, а не соприкасается с ней.
+
+### Что сделано
+- Найдена корневая причина: в UE 5.8 при включённом `bCollideWithEnvironment` / `bForceCollisionUpdate` тик ткани `ClothTickFunction` каждый кадр вызывает `ClearExternalCollisions()` сразу после `TickComponent`, полностью стирая примитивы из `SimInst.AddExternalCollisions(...)`. Поэтому в v1.2.0 после отключения `PhysicsAsset` в режиме укрытия столкновение пропало полностью, а при снятой галочке персонажи без сфер/капсул в `PhysicsAsset` проходили сквозь ткань.
+- В `UIsrionClothComponent` (`IsrionClothComponent.h/.cpp`) реализован метод `GetOrBuildSmoothCapsulePhysicsAsset(...)`: строит кэшируемый временный `UPhysicsAsset` с одной гладкой капсулой (`FKSphylElem`), точно переведённой в пространство кости `0` скелета персонажа (с учётом `-90°` Yaw и `-HalfHeight` смещения `ACharacter`), и регистрирует его через нативный `AddClothCollisionSource(...)` (который `ClothTickFunction` извлекает после `ClearExternalCollisions()` и никогда не стирает).
+- В обычном режиме (`bDrapeOverCharacters = false`) добавлена проверка наличия `SphylElems`/`SphereElems` в родном `PhysicsAsset` персонажа — если их нет, автоматически подключается наша гладкая капсула через `AddClothCollisionSource`.
+- Не-скелетные коллайдеры на кастомных каналах также переведены на временный `DynamicNonSkeletalPhysAsset` через `AddClothCollisionSource(this, DynamicNonSkeletalPhysAsset)`.
+- В `IsrionClothInspectCommandlet.cpp` добавлен тест `GameWorldDrapeCollision`, прогоняющий `CopyClothCollisionSources()` на реальном `AIsrionClothActor` + `APawn` с `velvet_curtains_98d76a77` (без ветра): подтверждено извлечение `CachedSpheres=2, CachedConns=1`, смещение полотна на `122.00 см` и чистое отключение при уходе персонажа (`SourcesFar=0`).
+- Версия плагина повышена до `1.2.1`, обновлён `README.html`, подготовлен релиз `v1.2.1` на GitHub.
+
+### Изменённые файлы
+- `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth\IsrionCloth.uplugin` — версия `1.2.1` (`Version: 4`).
+- `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth\Source\IsrionCloth\Public\IsrionClothComponent.h` / `Private\IsrionClothComponent.cpp` — нативный `GetOrBuildSmoothCapsulePhysicsAsset`, проверка `SphylElems`/`SphereElems`, `DynamicNonSkeletalPhysAsset`, `CopyClothCollisionSources()` в `StepClothSimulationManual`.
+- `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth\Source\IsrionClothEditor\Private\IsrionClothInspectCommandlet.cpp` — тест `GameWorldDrapeCollision`.
+- `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth\README.html` — версия `1.2.1`.
+
+### Как проверить
+- Сборка: `Build.bat KingdomOfIsrionEditor Win64 Development` — успешно (exit code `0`).
+- Автотест: `IsrionClothInspect` на `velvet_curtains_98d76a77` — `=== ISRION CLOTH INSPECT: ALL CHECKS PASS ===`, в т.ч. `GameWorldDrapeCollision SourcesNear=1 SourcesFar=0 PushCm=122.00` (`CachedSpheres=2 CachedConns=1`).
+
+### Решения и допущения
+- Вся динамическая коллизия (и режим укрытия, и кастомные каналы) унифицирована поверх нативного `AddClothCollisionSource` + кэшируемых `RF_Transient` `UPhysicsAsset`, чтобы полностью исключить конфликт с `bCollideWithEnvironment`.
+
+### Открытые вопросы и риски
+- Визуальное поведение в живом PIE в Unreal Editor (контакт и скольжение по вашему игровому персонажу) нужно проверить после перезапуска редактора.
+
+### Ответ пользователю
+> Причина найдена и исправлена в релизе `v1.2.1`: в UE 5.8 `ClothTickFunction` при включённом `bCollideWithEnvironment` каждый кадр затирал `SimInst.AddExternalCollisions(...)` сразу после `TickComponent`, из-за чего гладкая капсула укрытия в v1.2.0 не доходила до солвера. Теперь и режим укрытия (`bDrapeOverCharacters = true`), и фолбэк для персонажей без сферических/капсульных тел в `PhysicsAsset`, и кастомные каналы коллизии работают через нативный `AddClothCollisionSource` с временным однокапсульным `UPhysicsAsset`, который движок никогда не стирает. Проверено автотестом `GameWorldDrapeCollision` (`CachedSpheres=2, CachedConns=1, PushCm=122.00 см` без ветра), обновлён `work-report`, запушено на GitHub и создан релиз `v1.2.1`.

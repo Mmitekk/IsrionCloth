@@ -7,6 +7,7 @@
 #include "IsrionClothAnalyzer.h"
 #include "IsrionClothAssetFactory.h"
 #include "IsrionClothComponent.h"
+#include "IsrionClothActor.h"
 
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
@@ -14,6 +15,8 @@
 #include "Rendering/SkeletalMeshLODModel.h"
 #include "Animation/Skeleton.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "Components/CapsuleComponent.h"
 #include "UDynamicMesh.h"
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAttributeSet.h"
@@ -21,6 +24,7 @@
 #include "GeometryScript/CreateNewAssetUtilityFunctions.h"
 #include "ClothingAsset.h"
 #include "ClothCollisionData.h"
+#include "ClothCollisionSource.h"
 #include "ClothingSimulationInstance.h"
 #include "ChaosCloth/ChaosClothConfig.h"
 #include "ChaosCloth/ChaosClothingSimulationInteractor.h"
@@ -564,6 +568,141 @@ int32 UIsrionClothInspectCommandlet::Main(const FString& Params)
 			ClothComp->UnregisterComponent();
 			ClothComp->DestroyComponent();
 			TestWorld->DestroyWorld(false);
+		}
+
+		// 5. Real PIE / Game World tick test for Hide & Drape collision (verifies ClothCollisionSource survives ClothTickFunction + bCollideWithEnvironment)
+		if (CommonAsset && CommonAsset->LodData.Num() > 0)
+		{
+			UWorld* GameWorld = UWorld::CreateWorld(EWorldType::Game, false);
+			if (GameWorld)
+			{
+				GameWorld->InitializeActorsForPlay(FURL());
+				GameWorld->BeginPlay();
+
+				FBox ClothBoxLocal(ForceInit);
+				for (const FVector3f& V : CommonAsset->LodData[0].PhysicalMeshData.Vertices)
+				{
+					ClothBoxLocal += FVector(V);
+				}
+				const FVector ClothCenter = ClothBoxLocal.GetCenter();
+
+				FActorSpawnParameters SP;
+				SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+				AIsrionClothActor* ClothActor = GameWorld->SpawnActor<AIsrionClothActor>(AIsrionClothActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SP);
+				APawn* TestPawn = GameWorld->SpawnActor<APawn>(APawn::StaticClass(), ClothCenter + FVector(0.0, 90.0, 0.0), FRotator::ZeroRotator, SP);
+
+				int32 SourcesWhenNear = 0;
+				int32 SourcesWhenFar = -1;
+				double DrapePushCm = 0.0;
+
+				if (ClothActor && ClothActor->ClothComponent && TestPawn)
+				{
+					GameWorld->bShouldSimulatePhysics = true;
+
+					UIsrionClothComponent* GC = ClothActor->ClothComponent;
+					GC->SetSkeletalMesh(ClothSKM);
+					GC->SetForcedLOD(1);
+					GC->bManualPreviewStepping = true;
+					GC->FabricPreset = EIsrionClothFabricPreset::LightCurtain;
+					GC->FabricWeight = 0.35f;
+					GC->SimulationStrength = 1.0f;
+					GC->bCollideWithWorld = true;
+					GC->bInteractWithCharacters = true;
+					GC->bDrapeOverCharacters = true;
+					GC->DrapeClearanceCm = 4.0f;
+					GC->bUseLocalWind = false;
+					GC->bWaitForParallelClothTask = true;
+					GC->RecreateClothingActors();
+					GC->ApplyClothParameters();
+
+					// Give TestPawn a standard Character-like UCapsuleComponent + USkeletalMeshComponent
+					UCapsuleComponent* PawnCap = NewObject<UCapsuleComponent>(TestPawn, TEXT("TestCapsule"));
+					PawnCap->InitCapsuleSize(38.0f, 88.0f);
+					PawnCap->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+					PawnCap->SetCollisionObjectType(ECC_Pawn);
+					PawnCap->SetCollisionResponseToAllChannels(ECR_Overlap);
+					TestPawn->SetRootComponent(PawnCap);
+					PawnCap->RegisterComponentWithWorld(GameWorld);
+					TestPawn->SetActorLocation(ClothCenter + FVector(0.0, 400.0, 0.0));
+
+					USkeletalMeshComponent* PawnSkel = NewObject<USkeletalMeshComponent>(TestPawn, TEXT("TestPawnMesh"));
+					PawnSkel->SetSkeletalMesh(ClothSKM);
+					PawnSkel->SetupAttachment(PawnCap);
+					PawnSkel->SetRelativeLocation(FVector(0.0, 0.0, -88.0));
+					PawnSkel->SetRelativeRotation(FRotator(0.0, -90.0, 0.0));
+					PawnSkel->SetCollisionObjectType(ECC_Pawn);
+					PawnSkel->RegisterComponentWithWorld(GameWorld);
+					PawnSkel->RefreshBoneTransforms();
+
+					// Settle cloth with pawn far away (baseline rest positions under gravity only)
+					for (int32 F = 0; F < 10; ++F)
+					{
+						GC->TickComponent(1.0f / 60.0f, LEVELTICK_All, nullptr);
+						GC->StepClothSimulationManual(1.0f / 60.0f);
+					}
+
+					TMap<int32, FClothSimulData> BaseMap;
+					FMatrix L2WBase = FMatrix::Identity;
+					float BlendBase = 0.0f;
+					GC->GetUpdateClothSimulationData_AnyThread(BaseMap, L2WBase, BlendBase);
+					TArray<FVector3f> BasePos;
+					for (const TPair<int32, FClothSimulData>& Pair : BaseMap) { if (Pair.Value.Positions.Num() > 0) { BasePos = Pair.Value.Positions; break; } }
+
+					// Walk character perpendicular to the curtain plane (along X) straight through the left curtain panel (Y = -30)
+					const FVector LeftPanelCenter(ClothCenter.X, ClothCenter.Y - 30.0, ClothCenter.Z);
+
+					for (int32 F = 0; F < 25; ++F)
+					{
+						const float Alpha = float(F) / 24.0f;
+						const FVector PawnLoc = FMath::Lerp(LeftPanelCenter + FVector(65.0, 0.0, 0.0), LeftPanelCenter + FVector(-15.0, 0.0, 0.0), Alpha);
+						TestPawn->SetActorLocation(PawnLoc);
+						PawnSkel->RefreshBoneTransforms();
+						GC->TickComponent(1.0f / 60.0f, LEVELTICK_All, nullptr);
+						GC->StepClothSimulationManual(1.0f / 60.0f);
+					}
+					SourcesWhenNear = GC->GetClothCollisionSources().Num();
+					int32 CachedSpheres = 0;
+					int32 CachedConns = 0;
+					for (const FClothCollisionSource& Src : GC->GetClothCollisionSources())
+					{
+						CachedSpheres += Src.CachedSpheres.Num();
+						CachedConns += Src.CachedSphereConnections.Num();
+					}
+
+					TMap<int32, FClothSimulData> PushMap;
+					FMatrix L2WPush = FMatrix::Identity;
+					float BlendPush = 0.0f;
+					GC->GetUpdateClothSimulationData_AnyThread(PushMap, L2WPush, BlendPush);
+					TArray<FVector3f> PushPos;
+					for (const TPair<int32, FClothSimulData>& Pair : PushMap) { if (Pair.Value.Positions.Num() > 0) { PushPos = Pair.Value.Positions; break; } }
+
+					UE_LOG(LogIsrionClothEditor, Display,
+						TEXT("[IsrionCloth] GameWorldDiag: SourcesNear=%d CachedSpheres=%d CachedConns=%d BasePos=%d PushPos=%d"),
+						SourcesWhenNear, CachedSpheres, CachedConns, BasePos.Num(), PushPos.Num());
+
+					const int32 CmpN = FMath::Min(BasePos.Num(), PushPos.Num());
+					for (int32 i = 0; i < CmpN; ++i)
+					{
+						DrapePushCm = FMath::Max(DrapePushCm, double(FVector3f::Dist(BasePos[i], PushPos[i])));
+					}
+
+					// Walk character far away and verify ClothCollisionSource unregisters cleanly
+					TestPawn->SetActorLocation(ClothCenter + FVector(600.0, 0.0, 0.0));
+					for (int32 F = 0; F < 5; ++F)
+					{
+						GC->TickComponent(1.0f / 60.0f, LEVELTICK_All, nullptr);
+						GC->StepClothSimulationManual(1.0f / 60.0f);
+					}
+					SourcesWhenFar = GC->GetClothCollisionSources().Num();
+					GC->ReleaseAllClothingResources();
+				}
+
+				Check(SourcesWhenNear > 0 && SourcesWhenFar == 0 && DrapePushCm > 15.0,
+					TEXT("GameWorldDrapeCollision"),
+					FString::Printf(TEXT("SourcesNear=%d SourcesFar=%d PushCm=%.2f"), SourcesWhenNear, SourcesWhenFar, DrapePushCm));
+
+				GameWorld->DestroyWorld(false);
+			}
 		}
 	}
 

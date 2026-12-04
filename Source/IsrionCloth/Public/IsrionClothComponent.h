@@ -124,8 +124,31 @@ private:
 	void PushWindToInteractors(const FIsrionClothPhysicsParams& Params, const FVector& WindVec);
 	void UpdateDynamicClothCollisions();
 	void ClearTrackedCharacterCollisions();
+	class UPhysicsAsset* GetOrBuildSmoothCapsulePhysicsAsset(
+		USkeletalMeshComponent* TargetSkelComp,
+		class UCapsuleComponent* Capsule,
+		float ExtraClearanceWorld,
+		bool bDrapeMode);
 
-	TArray<TWeakObjectPtr<USkeletalMeshComponent>> TrackedCharCollisionComps;
-	bool bHadExternalCharColliders = false;
+	struct FTrackedClothCollisionEntry
+	{
+		TWeakObjectPtr<USkeletalMeshComponent> SourceComp;
+		TWeakObjectPtr<class UPhysicsAsset> SourcePhysAsset;
+	};
+
+	TArray<FTrackedClothCollisionEntry> TrackedCharCollisionEntries;
+
+	/** Cached transient single-capsule UPhysicsAssets for smooth Hide & Drape / non-PhysicsAsset pawns. */
+	UPROPERTY(Transient)
+	TMap<TWeakObjectPtr<USkeletalMeshComponent>, TObjectPtr<class UPhysicsAsset>> CachedDrapePhysicsAssets;
+
+	/** Cached transient UPhysicsAsset attached to this component for non-skeletal custom-channel primitives. */
+	UPROPERTY(Transient)
+	TObjectPtr<class UPhysicsAsset> DynamicNonSkeletalPhysAsset = nullptr;
+
+	bool bDynamicNonSkeletalSourceRegistered = false;
+	bool bLastCachedDrapeMode = false;
+	float LastCachedDrapeClearance = -1.0f;
+	float LastCachedCapsuleScale = -1.0f;
 	float WindTimeAccum = 0.0f;
 };

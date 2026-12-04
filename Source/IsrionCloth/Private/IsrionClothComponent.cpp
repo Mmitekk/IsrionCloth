@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Isrion Team. All Rights Reserved.
 
 #include "IsrionClothComponent.h"
+#include "IsrionClothModule.h"
 #include "IsrionClothPresetLibrary.h"
 #include "IsrionClothProfileAsset.h"
 #include "ChaosCloth/ChaosClothConfig.h"
@@ -18,6 +19,7 @@
 #include "Components/SphereComponent.h"
 #include "Components/BoxComponent.h"
 #include "PhysicsEngine/PhysicsAsset.h"
+#include "PhysicsEngine/SkeletalBodySetup.h"
 
 UIsrionClothComponent::UIsrionClothComponent(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -81,7 +83,7 @@ void UIsrionClothComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	{
 		UpdateDynamicClothCollisions();
 	}
-	else if (bHadExternalCharColliders || TrackedCharCollisionComps.Num() > 0)
+	else if (TrackedCharCollisionEntries.Num() > 0 || bDynamicNonSkeletalSourceRegistered)
 	{
 		ClearTrackedCharacterCollisions();
 	}
@@ -176,13 +178,15 @@ void UIsrionClothComponent::SetSimulationStrength(float NewStrength)
 void UIsrionClothComponent::SetDrapeOverCharacters(bool bEnable, float InClearanceCm)
 {
 	bDrapeOverCharacters = bEnable;
-	DrapeClearanceCm = FMath::Clamp(InClearanceCm, 1.0f, 25.0f);
+	DrapeClearanceCm = FMath::Clamp(InClearanceCm, 1.0f, 20.0f);
+	ClearTrackedCharacterCollisions();
 	ApplyClothParameters();
 }
 
 void UIsrionClothComponent::SetInteractionCollisionChannels(const TArray<TEnumAsByte<ECollisionChannel>>& NewChannels)
 {
 	InteractionCollisionChannels = NewChannels;
+	ClearTrackedCharacterCollisions();
 	ApplyClothParameters();
 }
 
@@ -340,27 +344,88 @@ void UIsrionClothComponent::PushWindToInteractors(const FIsrionClothPhysicsParam
 
 void UIsrionClothComponent::ClearTrackedCharacterCollisions()
 {
-	for (const TWeakObjectPtr<USkeletalMeshComponent>& CompPtr : TrackedCharCollisionComps)
+	for (const FTrackedClothCollisionEntry& Entry : TrackedCharCollisionEntries)
 	{
-		if (USkeletalMeshComponent* Comp = CompPtr.Get())
+		if (USkeletalMeshComponent* Comp = Entry.SourceComp.Get())
 		{
-			RemoveClothCollisionSources(Comp);
-		}
-	}
-	TrackedCharCollisionComps.Reset();
-
-	if (bHadExternalCharColliders)
-	{
-		CompleteParallelClothSimulation();
-		for (FClothingSimulationInstance& SimInst : GetClothingSimulationInstances())
-		{
-			if (SimInst.GetClothingSimulation())
+			if (UPhysicsAsset* PhysAsset = Entry.SourcePhysAsset.Get())
 			{
-				SimInst.ClearExternalCollisions();
+				RemoveClothCollisionSource(Comp, PhysAsset);
+			}
+			else
+			{
+				RemoveClothCollisionSources(Comp);
 			}
 		}
-		bHadExternalCharColliders = false;
 	}
+	TrackedCharCollisionEntries.Reset();
+	CachedDrapePhysicsAssets.Reset();
+
+	if (bDynamicNonSkeletalSourceRegistered)
+	{
+		if (DynamicNonSkeletalPhysAsset)
+		{
+			RemoveClothCollisionSource(this, DynamicNonSkeletalPhysAsset);
+		}
+		bDynamicNonSkeletalSourceRegistered = false;
+	}
+}
+
+UPhysicsAsset* UIsrionClothComponent::GetOrBuildSmoothCapsulePhysicsAsset(
+	USkeletalMeshComponent* TargetSkelComp,
+	UCapsuleComponent* Capsule,
+	float ExtraClearanceWorld,
+	bool bDrapeMode)
+{
+	if (!IsValid(TargetSkelComp) || !IsValid(Capsule) || !TargetSkelComp->GetSkeletalMeshAsset() || TargetSkelComp->GetNumBones() <= 0)
+	{
+		return nullptr;
+	}
+
+	// Reuse cached transient UPhysicsAsset while drape/scale parameters are unchanged
+	if (TObjectPtr<UPhysicsAsset>* Existing = CachedDrapePhysicsAssets.Find(TargetSkelComp))
+	{
+		if (IsValid(*Existing))
+		{
+			return *Existing;
+		}
+	}
+
+	const FName RootBoneName = TargetSkelComp->GetBoneName(0);
+	if (RootBoneName == NAME_None)
+	{
+		return nullptr;
+	}
+
+	UPhysicsAsset* PhysAsset = NewObject<UPhysicsAsset>(this, NAME_None, RF_Transient);
+	USkeletalBodySetup* SkelBody = NewObject<USkeletalBodySetup>(PhysAsset, NAME_None, RF_Transient);
+	SkelBody->BoneName = RootBoneName;
+	SkelBody->CollisionReponse = EBodyCollisionResponse::BodyCollision_Enabled;
+
+	// Compute the character capsule's exact transform relative to bone 0 of TargetSkelComp
+	// (automatically accounts for ACharacter's -90 deg Mesh Yaw and -HalfHeight Z offset).
+	const FTransform CapsuleWorldTx = Capsule->GetComponentTransform();
+	const FTransform BoneWorldTx = TargetSkelComp->GetBoneTransform(0);
+	const FTransform CapsuleInBoneSpace = CapsuleWorldTx.GetRelativeTransform(BoneWorldTx);
+	const float BoneScale = FMath::Max(0.01f, float(BoneWorldTx.GetScale3D().GetAbsMin()));
+
+	const float BaseRadius = Capsule->GetScaledCapsuleRadius();
+	const float WorldRadius = BaseRadius * FMath::Clamp(CharacterCapsuleRadiusScale, 0.5f, 2.5f) + ExtraClearanceWorld;
+	const float WorldHalfHeight = Capsule->GetScaledCapsuleHalfHeight() + (bDrapeMode ? 4.0f : 0.0f);
+	const float WorldCylLength = FMath::Max(1.0f, 2.0f * (WorldHalfHeight - BaseRadius));
+
+	FKSphylElem Sphyl;
+	Sphyl.Center = CapsuleInBoneSpace.GetLocation();
+	Sphyl.Rotation = CapsuleInBoneSpace.GetRotation().Rotator();
+	Sphyl.Radius = WorldRadius / BoneScale;
+	Sphyl.Length = WorldCylLength / BoneScale;
+	SkelBody->AggGeom.SphylElems.Add(Sphyl);
+
+	PhysAsset->SkeletalBodySetups.Add(SkelBody);
+	PhysAsset->UpdateBodySetupIndexMap();
+
+	CachedDrapePhysicsAssets.Add(TargetSkelComp, PhysAsset);
+	return PhysAsset;
 }
 
 void UIsrionClothComponent::UpdateDynamicClothCollisions()
@@ -373,17 +438,33 @@ void UIsrionClothComponent::UpdateDynamicClothCollisions()
 
 	if (InteractionCollisionChannels.Num() == 0)
 	{
-		if (bHadExternalCharColliders || TrackedCharCollisionComps.Num() > 0)
+		if (TrackedCharCollisionEntries.Num() > 0 || bDynamicNonSkeletalSourceRegistered)
 		{
 			ClearTrackedCharacterCollisions();
 		}
 		return;
 	}
 
-	const FBox ExpandedClothBox = Bounds.GetBox().ExpandBy(FMath::Max(20.0f, CharacterInteractionPaddingCm));
-	const FTransform ClothWorldToLocal = GetComponentTransform().Inverse();
-	const float CompScale = FMath::Max(0.01f, float(GetComponentScale().GetAbsMin()));
-	const float ExtraClearanceWorld = bDrapeOverCharacters ? FMath::Clamp(DrapeClearanceCm, 1.0f, 25.0f) : 0.0f;
+	// Rebuild cached smooth capsule PhysicsAssets if user changed drape/radius settings live
+	if (bLastCachedDrapeMode != bDrapeOverCharacters
+		|| !FMath::IsNearlyEqual(LastCachedDrapeClearance, DrapeClearanceCm)
+		|| !FMath::IsNearlyEqual(LastCachedCapsuleScale, CharacterCapsuleRadiusScale))
+	{
+		ClearTrackedCharacterCollisions();
+		bLastCachedDrapeMode = bDrapeOverCharacters;
+		LastCachedDrapeClearance = DrapeClearanceCm;
+		LastCachedCapsuleScale = CharacterCapsuleRadiusScale;
+	}
+
+	const float Pad = FMath::Max(40.0f, CharacterInteractionPaddingCm);
+	FBox ExpandedClothBox = Bounds.GetBox();
+	if (!ExpandedClothBox.IsValid || ExpandedClothBox.GetExtent().GetMax() < 1.0)
+	{
+		ExpandedClothBox = FBox::BuildAABB(GetComponentLocation(), FVector(100.0));
+	}
+	ExpandedClothBox = ExpandedClothBox.ExpandBy(Pad);
+
+	const float ExtraClearanceWorld = bDrapeOverCharacters ? FMath::Clamp(DrapeClearanceCm, 1.0f, 20.0f) : 0.0f;
 
 	FCollisionObjectQueryParams ObjQueryParams;
 	for (const TEnumAsByte<ECollisionChannel>& Chan : InteractionCollisionChannels)
@@ -406,12 +487,126 @@ void UIsrionClothComponent::UpdateDynamicClothCollisions()
 		FCollisionShape::MakeBox(ExpandedClothBox.GetExtent()),
 		QueryParams);
 
-	TArray<TWeakObjectPtr<USkeletalMeshComponent>> DesiredCharMeshes;
-	TSet<AActor*> ActorsWithPhysicsAsset;
-	TSet<AActor*> ActorsWithCapsuleHull;
+	TArray<FTrackedClothCollisionEntry> DesiredSources;
+	TSet<AActor*> HandledSkeletalActors;
 	TSet<UPrimitiveComponent*> ProcessedPrimComps;
-	FClothCollisionData ExternalColliders;
 
+	// Non-skeletal custom-channel primitives (capsules, spheres, boxes, moving static meshes without a SkeletalMesh)
+	// are fed via a transient UPhysicsAsset attached to THIS component's root bone (0) through AddClothCollisionSource,
+	// because UE 5.8's ClothTickFunction wipes raw SimInst.AddExternalCollisions() when bCollideWithEnvironment is active!
+	TArray<FKSphylElem> NonSkeletalCapsules;
+	TArray<FKSphereElem> NonSkeletalSpheres;
+
+	const FTransform OwnBone0WorldTx = (GetNumBones() > 0) ? GetBoneTransform(0) : GetComponentTransform();
+	const float OwnBoneScale = FMath::Max(0.01f, float(OwnBone0WorldTx.GetScale3D().GetAbsMin()));
+
+	auto AddDesiredSource = [&](USkeletalMeshComponent* Comp, UPhysicsAsset* Asset)
+	{
+		if (!IsValid(Comp) || !IsValid(Asset))
+		{
+			return;
+		}
+		for (const FTrackedClothCollisionEntry& E : DesiredSources)
+		{
+			if (E.SourceComp.Get() == Comp && E.SourcePhysAsset.Get() == Asset)
+			{
+				return;
+			}
+		}
+		FTrackedClothCollisionEntry Entry;
+		Entry.SourceComp = Comp;
+		Entry.SourcePhysAsset = Asset;
+		DesiredSources.Add(Entry);
+	};
+
+	// First pass: discover characters / skeletal actors on matching channels and bind ONE clean native ClothCollisionSource
+	for (const FOverlapResult& Res : Overlaps)
+	{
+		UPrimitiveComponent* PrimComp = Res.GetComponent();
+		if (!IsValid(PrimComp) || PrimComp == this)
+		{
+			continue;
+		}
+
+		AActor* HitActor = PrimComp->GetOwner();
+		if (!IsValid(HitActor) || HandledSkeletalActors.Contains(HitActor))
+		{
+			continue;
+		}
+
+		USkeletalMeshComponent* ActorSkelMesh = Cast<USkeletalMeshComponent>(PrimComp);
+		if (!ActorSkelMesh)
+		{
+			TInlineComponentArray<USkeletalMeshComponent*> SkelComps(HitActor);
+			for (USkeletalMeshComponent* Cand : SkelComps)
+			{
+				if (IsValid(Cand) && Cand != this && Cand->GetSkeletalMeshAsset() != nullptr && Cand->GetNumBones() > 0)
+				{
+					ActorSkelMesh = Cand;
+					break;
+				}
+			}
+		}
+
+		if (ActorSkelMesh && ActorSkelMesh != this && ActorSkelMesh->GetSkeletalMeshAsset() != nullptr && ActorSkelMesh->GetNumBones() > 0)
+		{
+			UCapsuleComponent* ActorCapsule = HitActor->FindComponentByClass<UCapsuleComponent>();
+
+			if (bDrapeOverCharacters)
+			{
+				// Hide & Drape mode: ONE single smooth full-height capsule PhysicsAsset bound natively to ActorSkelMesh bone 0.
+				// Never wiped by ClothTickFunction and has zero limb gaps/pockets that snag cloth!
+				if (ActorCapsule)
+				{
+					if (UPhysicsAsset* DrapeAsset = GetOrBuildSmoothCapsulePhysicsAsset(ActorSkelMesh, ActorCapsule, ExtraClearanceWorld, true))
+					{
+						AddDesiredSource(ActorSkelMesh, DrapeAsset);
+						HandledSkeletalActors.Add(HitActor);
+					}
+				}
+				else if (UPhysicsAsset* NativeAsset = ActorSkelMesh->GetPhysicsAsset())
+				{
+					AddDesiredSource(ActorSkelMesh, NativeAsset);
+					HandledSkeletalActors.Add(HitActor);
+				}
+			}
+			else
+			{
+				// Normal mode: use the character's native PhysicsAsset limbs ONLY if it actually contains
+				// Sphere or Sphyl (capsule) primitives (which FClothCollisionSource requires);
+				// otherwise fall back to our smooth capsule PhysicsAsset bound natively to ActorSkelMesh.
+				UPhysicsAsset* NativePhys = (bUseCharacterPhysicsAsset) ? ActorSkelMesh->GetPhysicsAsset() : nullptr;
+				bool bNativeHasClothPrims = false;
+				if (NativePhys)
+				{
+					for (const TObjectPtr<USkeletalBodySetup>& BS : NativePhys->SkeletalBodySetups)
+					{
+						if (BS && (BS->AggGeom.SphylElems.Num() > 0 || BS->AggGeom.SphereElems.Num() > 0))
+						{
+							bNativeHasClothPrims = true;
+							break;
+						}
+					}
+				}
+
+				if (bNativeHasClothPrims)
+				{
+					AddDesiredSource(ActorSkelMesh, NativePhys);
+					HandledSkeletalActors.Add(HitActor);
+				}
+				else if (ActorCapsule)
+				{
+					if (UPhysicsAsset* CapAsset = GetOrBuildSmoothCapsulePhysicsAsset(ActorSkelMesh, ActorCapsule, 0.0f, false))
+					{
+						AddDesiredSource(ActorSkelMesh, CapAsset);
+						HandledSkeletalActors.Add(HitActor);
+					}
+				}
+			}
+		}
+	}
+
+	// Second pass: non-skeletal actors/primitives on custom collision channels (pawns without SkeletalMesh, moving props, etc.)
 	for (const FOverlapResult& Res : Overlaps)
 	{
 		UPrimitiveComponent* PrimComp = Res.GetComponent();
@@ -422,146 +617,154 @@ void UIsrionClothComponent::UpdateDynamicClothCollisions()
 		ProcessedPrimComps.Add(PrimComp);
 
 		AActor* HitActor = PrimComp->GetOwner();
-
-		// 1. Register SkeletalMesh PhysicsAsset ONLY when Hide & Drape is OFF.
-		// In Hide & Drape mode, stacking bone-limb capsules AND an outer capsule creates concave pockets
-		// that trap cloth vertices and make curtains snag/stretch behind the player.
-		if (!bDrapeOverCharacters && bUseCharacterPhysicsAsset)
+		if (HitActor && HandledSkeletalActors.Contains(HitActor))
 		{
-			if (USkeletalMeshComponent* SkelComp = Cast<USkeletalMeshComponent>(PrimComp))
-			{
-				if (SkelComp->GetPhysicsAsset() != nullptr)
-				{
-					DesiredCharMeshes.AddUnique(SkelComp);
-					if (HitActor) { ActorsWithPhysicsAsset.Add(HitActor); }
-				}
-			}
-			else if (APawn* HitPawn = Cast<APawn>(HitActor))
-			{
-				if (!ActorsWithPhysicsAsset.Contains(HitPawn))
-				{
-					TInlineComponentArray<USkeletalMeshComponent*> PawnMeshes(HitPawn);
-					for (USkeletalMeshComponent* PawnMesh : PawnMeshes)
-					{
-						if (IsValid(PawnMesh) && PawnMesh != this && PawnMesh->GetPhysicsAsset() != nullptr)
-						{
-							DesiredCharMeshes.AddUnique(PawnMesh);
-							ActorsWithPhysicsAsset.Add(HitPawn);
-						}
-					}
-				}
-			}
+			continue;
 		}
 
-		// 2. Convert primitive shapes into ONE clean, non-overlapping local-space Chaos Cloth collider per actor
 		if (UCapsuleComponent* Capsule = Cast<UCapsuleComponent>(PrimComp))
 		{
-			// Skip duplicate capsule if this actor is already using its PhysicsAsset in normal mode
-			if (HitActor && (ActorsWithPhysicsAsset.Contains(HitActor) || ActorsWithCapsuleHull.Contains(HitActor)))
-			{
-				continue;
-			}
-			if (HitActor) { ActorsWithCapsuleHull.Add(HitActor); }
-
+			const FTransform CapLocalTx = Capsule->GetComponentTransform().GetRelativeTransform(OwnBone0WorldTx);
 			const float BaseRadius = Capsule->GetScaledCapsuleRadius();
 			const float WorldRadius = BaseRadius * FMath::Clamp(CharacterCapsuleRadiusScale, 0.5f, 2.5f) + ExtraClearanceWorld;
 			const float WorldHalfHeight = Capsule->GetScaledCapsuleHalfHeight() + (bDrapeOverCharacters ? 4.0f : 0.0f);
-			const float HalfCyl = FMath::Max(0.0f, WorldHalfHeight - BaseRadius);
-			const FVector CenterW = Capsule->GetComponentLocation();
-			const FVector UpW = Capsule->GetUpVector();
+			const float WorldCylLen = FMath::Max(1.0f, 2.0f * (WorldHalfHeight - BaseRadius));
 
-			const FVector TopL = ClothWorldToLocal.TransformPosition(CenterW + UpW * HalfCyl);
-			const FVector BotL = ClothWorldToLocal.TransformPosition(CenterW - UpW * HalfCyl);
-			const float LocalRadius = WorldRadius / CompScale;
-
-			const int32 Idx0 = ExternalColliders.Spheres.Add(FClothCollisionPrim_Sphere(LocalRadius, TopL, INDEX_NONE));
-			const int32 Idx1 = ExternalColliders.Spheres.Add(FClothCollisionPrim_Sphere(LocalRadius, BotL, INDEX_NONE));
-			ExternalColliders.SphereConnections.Add(FClothCollisionPrim_SphereConnection(Idx0, Idx1));
+			FKSphylElem Sphyl;
+			Sphyl.Center = CapLocalTx.GetLocation();
+			Sphyl.Rotation = CapLocalTx.GetRotation().Rotator();
+			Sphyl.Radius = WorldRadius / OwnBoneScale;
+			Sphyl.Length = WorldCylLen / OwnBoneScale;
+			NonSkeletalCapsules.Add(Sphyl);
 		}
 		else if (USphereComponent* Sphere = Cast<USphereComponent>(PrimComp))
 		{
-			if (HitActor && (ActorsWithPhysicsAsset.Contains(HitActor) || ActorsWithCapsuleHull.Contains(HitActor)))
-			{
-				continue;
-			}
-			const FVector CenterL = ClothWorldToLocal.TransformPosition(Sphere->GetComponentLocation());
-			const float LocalRadius = (Sphere->GetScaledSphereRadius() + ExtraClearanceWorld) / CompScale;
-			ExternalColliders.Spheres.Add(FClothCollisionPrim_Sphere(LocalRadius, CenterL, INDEX_NONE));
+			const FVector CenterL = OwnBone0WorldTx.InverseTransformPosition(Sphere->GetComponentLocation());
+			FKSphereElem Sph;
+			Sph.Center = CenterL;
+			Sph.Radius = (Sphere->GetScaledSphereRadius() + ExtraClearanceWorld) / OwnBoneScale;
+			NonSkeletalSpheres.Add(Sph);
 		}
 		else if (UBoxComponent* Box = Cast<UBoxComponent>(PrimComp))
 		{
-			if (HitActor && (ActorsWithPhysicsAsset.Contains(HitActor) || ActorsWithCapsuleHull.Contains(HitActor)))
-			{
-				continue;
-			}
-			const FTransform PrimLocalTx = Box->GetComponentTransform() * ClothWorldToLocal;
-			const FVector HalfExt = (Box->GetScaledBoxExtent() + FVector(ExtraClearanceWorld)) / CompScale;
-			ExternalColliders.Boxes.Add(FClothCollisionPrim_Box(PrimLocalTx.GetLocation(), PrimLocalTx.GetRotation(), HalfExt, INDEX_NONE));
+			// Approximate custom-channel box with a smooth enclosing capsule along its longest axis
+			const FVector Ext = Box->GetScaledBoxExtent();
+			const FTransform BoxLocalTx = Box->GetComponentTransform().GetRelativeTransform(OwnBone0WorldTx);
+			const float MinR = float(FMath::Min(Ext.X, FMath::Min(Ext.Y, Ext.Z))) + ExtraClearanceWorld;
+			const float MaxE = float(Ext.GetMax());
+			FKSphylElem Sphyl;
+			Sphyl.Center = BoxLocalTx.GetLocation();
+			Sphyl.Rotation = BoxLocalTx.GetRotation().Rotator();
+			Sphyl.Radius = FMath::Max(2.0f, MinR) / OwnBoneScale;
+			Sphyl.Length = FMath::Max(1.0f, 2.0f * FMath::Max(0.0f, MaxE - MinR)) / OwnBoneScale;
+			NonSkeletalCapsules.Add(Sphyl);
 		}
 		else if (!Cast<USkeletalMeshComponent>(PrimComp))
 		{
-			if (HitActor && (ActorsWithPhysicsAsset.Contains(HitActor) || ActorsWithCapsuleHull.Contains(HitActor)))
-			{
-				continue;
-			}
-			// Custom-channel StaticMesh or other primitive collider: approximate with a box
 			const FBoxSphereBounds PrimBounds = PrimComp->Bounds;
-			const FVector CenterL = ClothWorldToLocal.TransformPosition(PrimBounds.Origin);
-			const FVector HalfExt = (PrimBounds.BoxExtent + FVector(ExtraClearanceWorld)) / CompScale;
-			if (HalfExt.GetMin() > 0.1)
+			const float R = float(PrimBounds.SphereRadius) * 0.75f + ExtraClearanceWorld;
+			if (R > 1.0f)
 			{
-				ExternalColliders.Boxes.Add(FClothCollisionPrim_Box(CenterL, FQuat::Identity, HalfExt, INDEX_NONE));
+				FKSphereElem Sph;
+				Sph.Center = OwnBone0WorldTx.InverseTransformPosition(PrimBounds.Origin);
+				Sph.Radius = R / OwnBoneScale;
+				NonSkeletalSpheres.Add(Sph);
 			}
 		}
 	}
 
-	// Sync ClothCollisionSources for nearby Character PhysicsAssets
-	for (int32 i = TrackedCharCollisionComps.Num() - 1; i >= 0; --i)
+	// Sync native ClothCollisionSources for SkeletalMesh actors (never wiped by ClothTickFunction!)
+	for (int32 i = TrackedCharCollisionEntries.Num() - 1; i >= 0; --i)
 	{
-		USkeletalMeshComponent* Tracked = TrackedCharCollisionComps[i].Get();
-		if (!Tracked || !DesiredCharMeshes.Contains(Tracked))
-		{
-			if (Tracked)
-			{
-				RemoveClothCollisionSources(Tracked);
-			}
-			TrackedCharCollisionComps.RemoveAtSwap(i);
-		}
-	}
+		const FTrackedClothCollisionEntry& Cur = TrackedCharCollisionEntries[i];
+		USkeletalMeshComponent* Comp = Cur.SourceComp.Get();
+		UPhysicsAsset* Asset = Cur.SourcePhysAsset.Get();
 
-	for (const TWeakObjectPtr<USkeletalMeshComponent>& DesiredPtr : DesiredCharMeshes)
-	{
-		USkeletalMeshComponent* Desired = DesiredPtr.Get();
-		if (Desired && !TrackedCharCollisionComps.Contains(Desired))
+		bool bStillDesired = false;
+		if (Comp && Asset)
 		{
-			if (UPhysicsAsset* PhysAsset = Desired->GetPhysicsAsset())
+			for (const FTrackedClothCollisionEntry& D : DesiredSources)
 			{
-				AddClothCollisionSource(Desired, PhysAsset);
-				TrackedCharCollisionComps.Add(Desired);
-			}
-		}
-	}
-
-	// Push fresh external colliders into each active Chaos Cloth simulation instance
-	const bool bHasNewExt = (ExternalColliders.Spheres.Num() > 0 || ExternalColliders.Boxes.Num() > 0);
-	if (bHasNewExt || bHadExternalCharColliders)
-	{
-		CompleteParallelClothSimulation();
-		for (FClothingSimulationInstance& SimInst : GetClothingSimulationInstances())
-		{
-			if (SimInst.GetClothingSimulation())
-			{
-				SimInst.ClearExternalCollisions();
-				if (bHasNewExt)
+				if (D.SourceComp.Get() == Comp && D.SourcePhysAsset.Get() == Asset)
 				{
-					SimInst.AddExternalCollisions(ExternalColliders);
+					bStillDesired = true;
+					break;
 				}
 			}
 		}
-		bHadExternalCharColliders = bHasNewExt;
+
+		if (!bStillDesired)
+		{
+			if (Comp)
+			{
+				if (Asset) { RemoveClothCollisionSource(Comp, Asset); }
+				else { RemoveClothCollisionSources(Comp); }
+			}
+			TrackedCharCollisionEntries.RemoveAtSwap(i);
+		}
 	}
 
-	if (bHasNewExt || TrackedCharCollisionComps.Num() > 0)
+	for (const FTrackedClothCollisionEntry& D : DesiredSources)
+	{
+		USkeletalMeshComponent* Comp = D.SourceComp.Get();
+		UPhysicsAsset* Asset = D.SourcePhysAsset.Get();
+		if (!Comp || !Asset) { continue; }
+
+		bool bAlreadyTracked = false;
+		for (const FTrackedClothCollisionEntry& Cur : TrackedCharCollisionEntries)
+		{
+			if (Cur.SourceComp.Get() == Comp && Cur.SourcePhysAsset.Get() == Asset)
+			{
+				bAlreadyTracked = true;
+				break;
+			}
+		}
+
+		if (!bAlreadyTracked)
+		{
+			AddClothCollisionSource(Comp, Asset);
+			TrackedCharCollisionEntries.Add(D);
+		}
+	}
+
+	// Sync dynamic non-skeletal custom-channel primitives via transient UPhysicsAsset on THIS component
+	const bool bHasNonSkeletal = (NonSkeletalCapsules.Num() > 0 || NonSkeletalSpheres.Num() > 0) && GetNumBones() > 0;
+	if (bHasNonSkeletal)
+	{
+		if (bDynamicNonSkeletalSourceRegistered && DynamicNonSkeletalPhysAsset)
+		{
+			RemoveClothCollisionSource(this, DynamicNonSkeletalPhysAsset);
+			bDynamicNonSkeletalSourceRegistered = false;
+		}
+
+		if (!DynamicNonSkeletalPhysAsset)
+		{
+			DynamicNonSkeletalPhysAsset = NewObject<UPhysicsAsset>(this, NAME_None, RF_Transient);
+			USkeletalBodySetup* NewBody = NewObject<USkeletalBodySetup>(DynamicNonSkeletalPhysAsset, NAME_None, RF_Transient);
+			NewBody->BoneName = GetBoneName(0);
+			NewBody->CollisionReponse = EBodyCollisionResponse::BodyCollision_Enabled;
+			DynamicNonSkeletalPhysAsset->SkeletalBodySetups.Add(NewBody);
+		}
+
+		USkeletalBodySetup* DynBody = DynamicNonSkeletalPhysAsset->SkeletalBodySetups[0];
+		DynBody->BoneName = GetBoneName(0);
+		DynBody->AggGeom.SphylElems = MoveTemp(NonSkeletalCapsules);
+		DynBody->AggGeom.SphereElems = MoveTemp(NonSkeletalSpheres);
+		DynamicNonSkeletalPhysAsset->UpdateBodySetupIndexMap();
+
+		AddClothCollisionSource(this, DynamicNonSkeletalPhysAsset);
+		bDynamicNonSkeletalSourceRegistered = true;
+	}
+	else if (bDynamicNonSkeletalSourceRegistered)
+	{
+		if (DynamicNonSkeletalPhysAsset)
+		{
+			RemoveClothCollisionSource(this, DynamicNonSkeletalPhysAsset);
+		}
+		bDynamicNonSkeletalSourceRegistered = false;
+	}
+
+	if (TrackedCharCollisionEntries.Num() > 0 || bDynamicNonSkeletalSourceRegistered)
 	{
 		bForceCollisionUpdate = true;
 	}
@@ -576,6 +779,10 @@ void UIsrionClothComponent::StepClothSimulationManual(float DeltaTime)
 
 	const float ClampedDT = FMath::Clamp(DeltaTime, 1.0f / 240.0f, 1.0f / 20.0f);
 	RefreshBoneTransforms();
+	if (GetClothCollisionSources().Num() > 0)
+	{
+		CopyClothCollisionSources();
+	}
 
 	for (FClothingSimulationInstance& SimInst : GetClothingSimulationInstances())
 	{
