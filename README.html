@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IsrionCloth v1.1.0 — Документация плагина (UE 5.8)</title>
+<title>IsrionCloth v1.2.0 — Documentation / Документация (UE 5.8)</title>
 <style>
   :root {
     --bg: #0f1218;
@@ -13,284 +13,209 @@
     --text: #e6ebf5;
     --muted: #9aa6bc;
     --accent: #58a6ff;
-    --accent-2: #a371f7;
     --ok: #3fb950;
     --warn: #d29922;
     --code-bg: #0b0e14;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.6;
-  }
-  .wrap {
-    max-width: 1040px;
-    margin: 0 auto;
-    padding: 36px 24px 64px;
-  }
-  header {
-    background: linear-gradient(135deg, #171f2e 0%, #1c1830 100%);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 28px 32px;
-    margin-bottom: 28px;
-  }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 32px 24px 64px; }
+  header { background: linear-gradient(135deg, #171f2e 0%, #1c1830 100%); border: 1px solid var(--border); border-radius: 14px; padding: 26px 30px; margin-bottom: 22px; }
   header h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -0.02em; }
-  header .sub { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
-  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
-  .badge {
-    display: inline-block; font-size: 12px; padding: 4px 10px; border-radius: 999px;
-    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
-  }
+  header .sub { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+  .hero-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin: 14px 0 18px; display: block; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .badge { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
   .badge.accent { border-color: var(--accent); color: var(--accent); }
   .badge.ok { border-color: var(--ok); color: var(--ok); }
-  nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
-  nav a {
-    color: var(--muted); text-decoration: none; font-size: 13px; padding: 6px 12px;
-    border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
-    transition: border-color 0.15s, color 0.15s;
-  }
-  nav a:hover { border-color: var(--accent); color: var(--text); }
-  section {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-    padding: 24px 28px; margin-bottom: 20px;
-  }
-  h2 { margin: 0 0 14px; font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-  h3 { margin: 18px 0 8px; font-size: 15px; color: var(--accent); }
+  .lang-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+  .lang-tab { cursor: pointer; padding: 9px 18px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-weight: 600; font-size: 14px; transition: all 0.15s; }
+  .lang-tab:hover { border-color: var(--accent); color: var(--text); }
+  .lang-tab.active { background: #1c2c44; border-color: var(--accent); color: #fff; }
+  .lang-pane { display: none; }
+  .lang-pane.active { display: block; }
+  section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px 26px; margin-bottom: 18px; }
+  h2 { margin: 0 0 12px; font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  h3 { margin: 16px 0 8px; font-size: 15px; color: var(--accent); }
   p { margin: 8px 0; }
   ul, ol { margin: 8px 0 12px; padding-left: 22px; }
   li { margin: 5px 0; }
-  code {
-    font-family: Consolas, "Cascadia Code", "JetBrains Mono", monospace;
-    font-size: 0.9em; background: var(--code-bg); border: 1px solid var(--border);
-    padding: 2px 6px; border-radius: 5px; color: #c9d6f0;
-  }
-  pre {
-    background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 14px 16px; overflow-x: auto; font-size: 13px;
-  }
+  code { font-family: Consolas, "Cascadia Code", monospace; font-size: 0.9em; background: var(--code-bg); border: 1px solid var(--border); padding: 2px 6px; border-radius: 5px; color: #c9d6f0; }
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 13px; }
   pre code { border: none; padding: 0; background: transparent; }
   table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
   th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th {
-    background: var(--surface-2); color: var(--muted); font-weight: 600;
-    font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em;
-  }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 12px; }
-  .card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
-  .card h4 { margin: 0 0 6px; font-size: 15px; color: var(--text); }
+  th { background: var(--surface-2); color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 10px; }
+  .card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
   .card p { margin: 0; font-size: 13.5px; color: var(--muted); }
-  .callout {
-    border-left: 3px solid var(--accent); background: rgba(88, 166, 255, 0.07);
-    padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px;
-  }
+  .callout { border-left: 3px solid var(--accent); background: rgba(88, 166, 255, 0.07); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; }
   .callout.warn { border-left-color: var(--warn); background: rgba(210, 153, 34, 0.09); }
-  .callout.ok { border-left-color: var(--ok); background: rgba(63, 185, 80, 0.09); }
   .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
-  footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 32px; }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 28px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>IsrionCloth v1.1.0</h1>
-    <p class="sub">Интерактивный плагин автоматической симуляции тканей на базе нативного Chaos Cloth для Unreal Engine 5.8.</p>
+    <h1>IsrionCloth <span style="font-size:16px;color:var(--ok);font-weight:600;">v1.2.0</span></h1>
+    <p class="sub">Интерактивная симуляция тканей (Chaos Cloth) для Unreal Engine 5.8 &bull; Interactive Chaos Cloth Simulation Plugin for UE 5.8</p>
+    <img class="hero-img" src="docs/preview.png" alt="IsrionCloth Live Preview in Unreal Engine 5.8 Static Mesh Editor">
     <div class="badges">
       <span class="badge accent">Unreal Engine 5.8</span>
-      <span class="badge ok">Chaos Cloth Native</span>
+      <span class="badge ok">v1.2.0 &bull; GitHub Releases</span>
       <span class="badge">Static Mesh Editor Mode</span>
+      <span class="badge">Safe Culled Self-Collision</span>
       <span class="badge">Hide &amp; Drape Mode</span>
       <span class="badge">Custom Collision Channels</span>
-      <span class="badge">GitHub Auto-Update</span>
     </div>
   </header>
 
-  <nav>
-    <a href="#quickstart">Быстрый старт</a>
-    <a href="#presets">Пресеты тканей</a>
-    <a href="#brush">Кисть и веса</a>
-    <a href="#preview">Live Preview</a>
-    <a href="#assets">Ассеты и DA</a>
-    <a href="#level">Сцена и коллизии</a>
-    <a href="#drape">Режим укрытия</a>
-    <a href="#nanite">Nanite и сетка</a>
-    <a href="#update">Обновление с GitHub</a>
-    <a href="#api">Blueprint / C++ API</a>
-  </nav>
+  <div class="lang-tabs">
+    <button class="lang-tab active" onclick="switchLang('ru', this)">🇷🇺 Русский</button>
+    <button class="lang-tab" onclick="switchLang('en', this)">🇬🇧 English</button>
+  </div>
 
-  <section id="quickstart">
-    <h2>1. Быстрый старт (за 1 минуту)</h2>
-    <ol>
-      <li>Откройте любой <code>StaticMesh</code> (штору, тюль, покрывало, флаг, элемент одежды) в <strong>Static Mesh Editor</strong>.</li>
-      <li>Нажмите кнопку <strong>Isrion Cloth</strong> на верхней панели инструментов редактора меша.</li>
-      <li>Выберите <strong>Пресет ткани</strong> (например, <em>Лёгкая штора</em>, <em>Плотная штора</em> или <em>Тюль / Вуаль</em>) — плагин автоматически проанализирует геометрию, сошьёт открытые UV-швы и сгенерирует карту весов.</li>
-      <li>Настройте ползунки <strong>Вес ткани</strong>, <strong>Сила симуляции</strong>, при необходимости включите <strong>«Обволакивать персонажа (укрытие)»</strong> и выберите <strong>Канал коллизии</strong>; подправьте зоны кистью.</li>
-      <li>Нажмите <strong>«Включить Live Preview»</strong>, чтобы сразу проверить физику и ветер во вьюпорте Static Mesh Editor.</li>
-      <li>Нажмите <strong>«Сгенерировать Cloth Asset»</strong>, а затем <strong>«Поместить Cloth Actor на активную сцену»</strong> (или перетащите созданный <code>DA_*_ClothProfile</code> из Content Browser прямо в уровень).</li>
-    </ol>
-    <div class="callout ok">
-      <strong>Подсказки в редакторе:</strong> все поля плагина — в компоненте <code>UIsrionClothComponent</code>, DataAsset-профиле <code>DA_*_ClothProfile</code>, структурах настроек и элементах интерфейса — снабжены подробными всплывающими подсказками на русском языке.
-    </div>
-  </section>
-
-  <section id="presets">
-    <h2>2. Пресеты тканей и основные ползунки</h2>
-    <table>
-      <thead>
-        <tr><th>Пресет</th><th>Назначение</th><th>Автозакрепление</th><th>Характер физики</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><strong>Тюль / Вуаль</strong></td><td>Прозрачные шторы, органза, фата</td><td>Верхний край</td><td>Минимальная плотность, сильный отклик на ветер, мягкие волны</td></tr>
-        <tr><td><strong>Лёгкая штора</strong></td><td>Шёлк, тонкие занавески</td><td>Верхний край</td><td>Плавная драпировка, живой отклик на воздух и касание персонажа</td></tr>
-        <tr><td><strong>Плотная штора</strong></td><td>Бархат, блэкаут-портьеры</td><td>Верхний край</td><td>Высокая масса, крупные медленные складки, быстро успокаивается</td></tr>
-        <tr><td><strong>Лёгкая одежда</strong></td><td>Хлопок, лён, платья, плащи</td><td>Верх / Плечи</td><td>Баланс подвижности и удержания формы</td></tr>
-        <tr><td><strong>Плотная одежда</strong></td><td>Шерсть, деним, кожаные накидки</td><td>Верх / Плечи</td><td>Повышенная жёсткость изгиба, гасит мелкую дрожь</td></tr>
-        <tr><td><strong>Простыня / Скатерть</strong></td><td>Ткани на кровати или столе</td><td>Центр / Опора</td><td>Центр зафиксирован на опоре, свисающие края свободно колышутся</td></tr>
-        <tr><td><strong>Покрывало / Одеяло</strong></td><td>Тяжёлые пледы, одеяла</td><td>Центр / Опора</td><td>Максимальная плотность и упругость, минимальный отклик на сквозняк</td></tr>
-        <tr><td><strong>Флаг / Знамя</strong></td><td>Флаги, штандарты, вымпелы</td><td>Левый край</td><td>Фиксация вдоль древка, выраженное трепыхание на ветру</td></tr>
-      </tbody>
-    </table>
-    <ul>
-      <li><strong>Вес ткани (0..1):</strong> <code>0.0</code> — сверхлёгкая (плотность 0.25×); <code>0.5</code> — норма пресета; <code>1.0</code> — тяжёлая и жёсткая (плотность 4×).</li>
-      <li><strong>Сила симуляции (0..1):</strong> <code>0.0</code> — статика; <code>1.0</code> — полная свобода Chaos Cloth.</li>
-      <li><strong>Макс. ход (см):</strong> предельный радиус отклонения вершин с весом <code>1.0</code>.</li>
-      <li><strong>Симул. сетка (500–8000 тр.):</strong> бюджет физической прокси-сетки Chaos Cloth (по умолчанию <code>3000</code> тр.).</li>
-    </ul>
-  </section>
-
-  <section id="brush">
-    <h2>3. Карта весов и ручная кисть</h2>
-    <ul>
-      <li><span class="swatch" style="background:#e014d1;"></span><strong>Пурпурный (0.0):</strong> жёстко закреплённые вершины (карниз, плечи, опора).</li>
-      <li><span class="swatch" style="background:#143deb;"></span><span class="swatch" style="background:#0fd1f0;"></span><strong>Синий → Голубой (0.01..0.5):</strong> плавный переход.</li>
-      <li><span class="swatch" style="background:#fae029;"></span><span class="swatch" style="background:#fafaf5;"></span><strong>Жёлтый → Белый (0.5..1.0):</strong> полностью подвижная ткань.</li>
-    </ul>
-    <div class="grid-2">
-      <div class="card"><h4>Кисть (Paint)</h4><p>Наносит целевой вес (0..1) с учётом радиуса, силы, спада и сварки UV-швов.</p></div>
-      <div class="card"><h4>Закрепить (Pin 0)</h4><p>Намертво фиксирует карниз, кольца, подхваты, пуговицы и ремни.</p></div>
-      <div class="card"><h4>Сгладить (Smooth)</h4><p>Выравнивает резкие границы между закреплённой и свободной зоной.</p></div>
-      <div class="card"><h4>Залить остров (Fill)</h4><p>Заливает весь связный элемент геометрии под курсором выбранным весом.</p></div>
-    </div>
-    <p>Поддерживаются <strong>Undo / Redo</strong>, симметрия по X и сохранение/загрузка разметки в JSON (<code>Saved/IsrionClothMarkup/&lt;MeshName&gt;.json</code>).</p>
-  </section>
-
-  <section id="preview">
-    <h2>4. Живой предпросмотр (Live Preview)</h2>
-    <p>Кнопка <strong>«Включить Live Preview»</strong> запускает синхронный Chaos Cloth прямо во вьюпорте Static Mesh Editor (автоматически включая режим <code>Realtime</code> и передавая живые вершины в GPU-шейдер). Можно в реальном времени менять пресет, вес, силу симуляции, скорость/направление ветра, порывы и мгновенно сбрасывать позу кнопкой <strong>«Сброс»</strong>.</p>
-  </section>
-
-  <section id="assets">
-    <h2>5. Генерируемые ассеты</h2>
-    <table>
-      <thead><tr><th>Ассет</th><th>Тип</th><th>Назначение</th></tr></thead>
-      <tbody>
-        <tr><td><code>SKM_&lt;Name&gt;_Cloth</code></td><td><code>USkeletalMesh</code></td><td>Готовая скелетная сетка с нативным Chaos Cloth, сваренными UV-швами, запечённой картой <code>MaxDistance</code> и пересчитанными тангентами.</td></tr>
-        <tr><td><code>SK_&lt;Name&gt;_Cloth</code></td><td><code>USkeleton</code></td><td>Однокостный скелет (<code>root</code>), необходимый для работы Chaos Cloth в UE 5.8.</td></tr>
-        <tr><td><code>DA_&lt;Name&gt;_ClothProfile</code></td><td><code>UIsrionClothProfileAsset</code></td><td><strong>Профиль ткани.</strong> Хранит ссылку на <code>SKM_*_Cloth</code>, пресет, ползунки, каналы коллизии, режим укрытия и карту весов. <strong>Перетащите прямо на сцену</strong> для автоматического спавна <code>AIsrionClothActor</code>.</td></tr>
-      </tbody>
-    </table>
-  </section>
-
-  <section id="level">
-    <h2>6. Размещение на сцене и кастомные каналы коллизии</h2>
-    <div class="callout warn">
-      <strong>Важно:</strong> не перетаскивайте напрямую <code>SKM_*_Cloth</code> — Unreal создаст обычный <code>SkeletalMeshActor</code> без логики взаимодействия с персонажами. Используйте кнопку <strong>«Поместить Cloth Actor на активную сцену»</strong>, перетаскивайте <strong><code>DA_*_ClothProfile</code></strong> или добавляйте компонент <strong><code>UIsrionClothComponent</code></strong> в Blueprint.
-    </div>
-    <h3>Выбор кастомного канала коллизии</h3>
-    <ul>
-      <li><strong>В Static Mesh Editor:</strong> выпадающий список <strong>«Канал коллизии»</strong> автоматически отображает все стандартные (<code>Pawn</code>, <code>PhysicsBody</code>, <code>WorldDynamic</code>, <code>Vehicle</code>) и любые <strong>кастомные каналы</strong> из <em>Project Settings → Engine → Collision → Object Channels</em>.</li>
-      <li><strong>В профиле <code>DA_*_ClothProfile</code> и компоненте <code>UIsrionClothComponent</code>:</strong>
-        <ul>
-          <li><code>ClothCollisionObjectType</code> (<em>Объектный канал ткани</em>) — задаёт собственный Object Type компонента ткани.</li>
-          <li><code>InteractionCollisionChannels</code> (<em>Каналы коллизии для симуляции</em>) — массив любых стандартных и кастомных каналов. Компонент выполняет <code>OverlapMultiByObjectType</code> только по этим каналам и автоматически подключает:
-            <ul>
-              <li><code>USkeletalMeshComponent</code> с <code>PhysicsAsset</code> (через <code>AddClothCollisionSource</code> — руки, ноги, торс, голова);</li>
-              <li><code>UCapsuleComponent</code>, <code>USphereComponent</code>, <code>UBoxComponent</code> и любые примитивы/<code>StaticMeshComponent</code> на выбранном кастомном канале (через <code>AddExternalCollisions</code>).</li>
-            </ul>
-          </li>
-        </ul>
-      </li>
-    </ul>
-  </section>
-
-  <section id="drape">
-    <h2>7. Режим укрытия — «Обволакивать персонажа» (Hide &amp; Drape)</h2>
-    <p>Специальный режим для механик вроде пряток за шторой или накидывания покрывала, когда персонаж должен свободно зайти за ткань, а полотно — плотно накрыть его силуэт без просвечивания сетки игрока наружу:</p>
-    <ul>
-      <li><strong><code>bDrapeOverCharacters</code> (Обволакивать персонажа):</strong>
-        <ul>
-          <li>включает <strong>CCD (Continuous Collision Detection)</strong>, чтобы при быстром движении тело не протыкало полигоны ткани;</li>
-          <li>увеличивает толщину коллизии на величину <code>DrapeClearanceCm</code> (по умолчанию <code>+6 см</code>) и повышает трение до <code>0.85+</code>, чтобы ткань ложилась на плечи и голову, а не соскальзывала в сторону;</li>
-          <li>повышает точность солвера (минимум <code>4</code> итерации и <code>2</code> подшага);</li>
-          <li>увеличивает запас хода <code>ClothMaxDistanceScale</code> на <code>DrapeMaxDistanceBoost</code> (по умолчанию <code>1.6×</code>) и <code>TetherScale</code> (<code>1.06</code>), чтобы штора могла свободно выгибаться на глубину всего корпуса игрока;</li>
-          <li>добавляет защитную сферу в зоне головы и плеч поверх капсулы персонажа.</li>
-        </ul>
-      </li>
-    </ul>
-    <div class="callout">
-      <strong>Совет для пряток за шторой:</strong> убедитесь, что у материала шторы включён флаг <strong>Two Sided</strong>, а ползунок <strong>Макс. ход</strong> выставлен не меньше <code>80–120 см</code> — тогда ткань сможет полностью обогнуть спрятавшегося игрока с любого ракурса.
-    </div>
-  </section>
-
-  <section id="nanite">
-    <h2>8. Работа с Nanite и качество исходной сетки</h2>
-    <p>При включённом <strong>Nanite</strong> на исходном <code>StaticMesh</code> плагин работает штатно и не рвёт ткань на ленты, но важно учитывать, откуда именно читается геометрия:</p>
-    <ol>
-      <li>В <code>CopyStaticMeshLOD0</code> проверяется <code>SourceStaticMesh-&gt;IsNaniteEnabled()</code>. Если Nanite <strong>включён</strong>, плагин берёт <code>EGeometryScriptLODType::RenderData</code> (LOD 0) — то есть <strong>Nanite Fallback Mesh</strong>, чтобы не загружать в память многомиллионную HiRes-геометрию. Если Nanite <strong>выключен</strong>, берётся исходный <code>SourceModel</code> LOD 0 с цельной топологией.</li>
-      <li>Сразу после чтения (до упрощения) запускается топологическая сварка <code>FMergeCoincidentMeshEdges</code> (<code>MergeVertexTolerance = 0.05 см</code>, <code>bWeldAttrsOnMergedEdges = false</code>) — она сшивает разрезанные в <code>RenderData</code> или Tripo-экспорте UV-швы обратно в единое полотно без повреждения текстурных координат.</li>
-      <li>Упрощение рендер-сетки выполняется с <code>bAllowSeamSplits = false</code>, а при сборке физической прокси-сетки <code>SimMesh</code> выполняется повторная сварка (<code>0.1 см</code>) и очистка висячих вершин.</li>
-      <li>Итоговый <code>SKM_*_Cloth</code> всегда генерируется без Nanite, так как Chaos Cloth симулирует стандартную геометрию <code>USkeletalMesh</code>.</li>
-    </ol>
-    <div class="grid-2">
-      <div class="card">
-        <h4>Когда Nanite полезен (плюс)</h4>
-        <p>На сверхтяжёлых исходниках (1–5+ млн полигонов) чтение через Nanite Fallback Mesh выполняется за секунды с минимальным расходом ОЗУ.</p>
+  <!-- RUSSIAN PANE -->
+  <div id="pane-ru" class="lang-pane active">
+    <section>
+      <h2>1. Быстрый старт</h2>
+      <ol>
+        <li>Откройте любой <code>StaticMesh</code> (штору, тюль, покрывало, флаг, элемент одежды) в <strong>Static Mesh Editor</strong> и нажмите <strong>Isrion Cloth</strong> на панели инструментов.</li>
+        <li>Выберите <strong>Пресет ткани</strong> — плагин проанализирует геометрию, сошьёт открытые UV-швы (<code>FMergeCoincidentMeshEdges</code>) и раскрасит карту весов.</li>
+        <li>Настройте <strong>Вес ткани</strong>, <strong>Силу симуляции</strong>, <strong>Макс. ход</strong>, подправьте веса <strong>Кистью</strong> и включите <strong>Live Preview</strong>.</li>
+        <li>При необходимости включите <strong>«Обволакивать персонажа (укрытие)»</strong> и выберите <strong>Канал коллизии</strong> (включая кастомные из <em>Project Settings → Collision</em>).</li>
+        <li>Нажмите <strong>«Сгенерировать Cloth Asset»</strong>, затем <strong>«Поместить Cloth Actor на активную сцену»</strong> (или перетащите <code>DA_*_ClothProfile</code> из Content Browser прямо в уровень).</li>
+      </ol>
+      <div class="callout">
+        <strong>Подсказки на русском:</strong> все поля плагина — в компоненте <code>UIsrionClothComponent</code>, профиле <code>DA_*_ClothProfile</code>, структурах настроек и элементах интерфейса — снабжены русскими всплывающими подсказками (ToolTip).
       </div>
-      <div class="card">
-        <h4>Нюансы Nanite (минус)</h4>
-        <p>Если в <em>Nanite Settings</em> задан слишком грубый Fallback (малый процент треугольников или большая <code>Fallback Relative Error</code>), сам генератор Fallback в UE может оставить грубую триангуляцию или щели &gt; 0.1 см.</p>
+    </section>
+
+    <section>
+      <h2>2. Пресеты тканей, карта весов и кисть</h2>
+      <table>
+        <thead><tr><th>Пресет</th><th>Назначение</th><th>Автозакрепление</th><th>Физика</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Тюль / Вуаль</strong></td><td>Органза, фата, прозрачные занавески</td><td>Верхний край</td><td>Минимальная плотность, сильная реакция на лёгкий ветер</td></tr>
+          <tr><td><strong>Лёгкая штора</strong></td><td>Шёлк, тонкие шторы</td><td>Верхний край</td><td>Плавная драпировка и живой отклик на касание</td></tr>
+          <tr><td><strong>Плотная штора</strong></td><td>Бархат, блэкаут-портьеры</td><td>Верхний край</td><td>Высокая масса, крупные медленные складки</td></tr>
+          <tr><td><strong>Лёгкая / Плотная одежда</strong></td><td>Платья, плащи, шерсть, кожа</td><td>Верх / Плечи</td><td>Удержание силуэта и естественный ход подола</td></tr>
+          <tr><td><strong>Простыня / Покрывало</strong></td><td>Скатерти, пледы, одеяла</td><td>Центр / Опора</td><td>Центр лежит на опоре, края свободно свисают</td></tr>
+          <tr><td><strong>Флаг / Знамя</strong></td><td>Флаги, штандарты, вымпелы</td><td>Левый край</td><td>Фиксация вдоль древка, активное трепыхание</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><span class="swatch" style="background:#e014d1;"></span><strong>Пурпурный (0.0):</strong> закреплено (карниз, плечи, опора).</li>
+        <li><span class="swatch" style="background:#143deb;"></span><span class="swatch" style="background:#0fd1f0;"></span><strong>Синий → Голубой (0.01..0.5):</strong> плавный переход.</li>
+        <li><span class="swatch" style="background:#fae029;"></span><span class="swatch" style="background:#fafaf5;"></span><strong>Жёлтый → Белый (0.5..1.0):</strong> полностью свободно.</li>
+      </ul>
+      <div class="grid-2">
+        <div class="card"><h4>Кисть (Paint)</h4><p>Наносит целевой вес с учётом радиуса, силы, спада и сварки UV-швов.</p></div>
+        <div class="card"><h4>Закрепить (Pin 0)</h4><p>Фиксирует карниз, кольца, подхваты, пуговицы и пояса.</p></div>
+        <div class="card"><h4>Сгладить (Smooth)</h4><p>Смягчает границы между закреплённой и свободной зоной.</p></div>
+        <div class="card"><h4>Залить остров (Fill)</h4><p>Заливает весь связный элемент геометрии под курсором.</p></div>
       </div>
-    </div>
-    <div class="callout ok">
-      <strong>Рекомендация:</strong> на обычных ассетах до ~100–200 тыс. треугольников (например, Tripo-шторы на 85k тр.) лучше оставлять <strong>Nanite выключенным</strong> — тогда плагин берёт чистый <code>SourceModel</code> с идеальной топологией. Если модель с Nanite всё же даёт грубые заломы — временно выключите Nanite на исходнике либо повысьте качество <code>Fallback Target</code> в настройках меша.
-    </div>
-  </section>
+    </section>
 
-  <section id="update">
-    <h2>9. Обновление плагина прямо с GitHub</h2>
-    <p>В нижней части панели <strong>Isrion Cloth</strong> в Static Mesh Editor расположена кнопка <strong>«Обновить плагин с GitHub»</strong> (репозиторий <a href="https://github.com/Mmitekk/IsrionCloth" style="color:var(--accent);">github.com/Mmitekk/IsrionCloth</a>):</p>
-    <ol>
-      <li>Проверяет актуальную версию <code>VersionName</code> в <code>IsrionCloth.uplugin</code> на ветке <code>main</code> и сравнивает с локальной.</li>
-      <li>После подтверждения обновляет исходники (<code>Source/</code>, <code>IsrionCloth.uplugin</code>, <code>README.md</code>, <code>README.html</code>) либо через <code>git pull --ff-only</code> (если плагин подключён как git-репозиторий), либо скачиванием архива <code>main.zip</code> без затрагивания занятых редактором <code>Binaries/*.dll</code>.</li>
-      <li>После обновления достаточно перезапустить Unreal Editor (или пересобрать проект через IDE / <code>Build.bat</code>), чтобы скомпилировать обновлённый C++ код.</li>
-    </ol>
-  </section>
+    <section>
+      <h2>3. Режим укрытия (прятки за шторой), кастомные каналы и Self-Collision</h2>
+      <div class="callout warn">
+        <strong>Как размещать на уровне:</strong> используйте кнопку <em>«Поместить Cloth Actor на активную сцену»</em> или перетаскивайте <strong><code>DA_*_ClothProfile</code></strong> (а не сырой <code>SKM_*_Cloth</code>) — тогда ткань сразу получит <code>UIsrionClothComponent</code> со всеми коллизиями и настройками.
+      </div>
+      <ul>
+        <li><strong>Режим укрытия — «Обволакивать персонажа» (<code>bDrapeOverCharacters</code>):</strong> строит одну единую гладкую защитную капсулу от ног до макушки (без карманов между костями <code>PhysicsAsset</code>, за которые ткань могла бы цепляться и тянуться за игроком), использует плавное скольжение (<code>Friction &lt;= 0.22</code>), 2 подшага и жёсткие тезеры (<code>TetherScale = 1.015</code>). Для пряток за шторой задайте <em>Макс. ход</em> <code>70–110 см</code> и включите <strong>Two Sided</strong> на материале.</li>
+        <li><strong>Кастомные каналы коллизии:</strong> задавайте <code>ClothCollisionObjectType</code> и список <code>InteractionCollisionChannels</code> (любые каналы из <em>Project Settings → Collision</em>). Поддерживаются <code>PhysicsAsset</code>, <code>UCapsuleComponent</code>, <code>USphereComponent</code>, <code>UBoxComponent</code> и произвольные меши.</li>
+        <li><strong>Безопасный Self-Collision (v1.2.0):</strong> использует сферическую самоколлизию Chaos Cloth (<code>bUseSelfCollisionSpheres</code>) с авто-ограничением радиуса по медианной длине ребра (<code>&lt;= 0.60 см</code>) и отсечением перекрывающихся сфер в позе покоя (<code>BuildSelfCollisionData</code>) — двусторонние шторы не «взрываются».</li>
+        <li><strong>Nanite и Tripo-модели:</strong> при выключенном Nanite читается цельный <code>SourceModel</code> LOD 0; при включённом — <code>RenderData</code> LOD 0 со сваркой границ <code>FMergeCoincidentMeshEdges</code> без порчи UV.</li>
+      </ul>
+    </section>
 
-  <section id="api">
-    <h2>10. Blueprint и C++ API (<code>UIsrionClothComponent</code>)</h2>
-    <pre><code>// Загрузка профиля DA_*_ClothProfile (меш + пресет + коллизии + режим укрытия)
-ClothComponent-&gt;LoadFromProfile(MyClothProfile, /*bApplyMesh=*/ true);
-
-// Живое управление физикой, укрытием и кастомными каналами коллизии
+    <section>
+      <h2>4. Обновление через GitHub Releases и C++/Blueprint API</h2>
+      <p>Кнопка <strong>«Обновить плагин с GitHub (vX.Y.Z)»</strong> внизу панели запрашивает <code>GitHub Releases API</code> (<code>https://github.com/Mmitekk/IsrionCloth/releases</code>), показывает название и описание нового релиза, скачивает архив тега, обновляет <code>Source/</code>, <code>docs/</code>, <code>README</code> и сразу прописывает актуальную версию в <code>IsrionCloth.uplugin</code>.</p>
+      <pre><code>ClothComponent-&gt;LoadFromProfile(MyClothProfile, true);
 ClothComponent-&gt;SetFabricPreset(EIsrionClothFabricPreset::HeavyCurtain, false);
-ClothComponent-&gt;SetFabricWeight(0.75f);
+ClothComponent-&gt;SetFabricWeight(0.65f);
 ClothComponent-&gt;SetSimulationStrength(0.95f);
-ClothComponent-&gt;SetDrapeOverCharacters(true, 6.0f);
+ClothComponent-&gt;SetDrapeOverCharacters(true, 4.0f);
 ClothComponent-&gt;SetInteractionCollisionChannels({ ECC_GameTraceChannel1, ECC_Pawn });
 ClothComponent-&gt;ResetClothSimulation();</code></pre>
-    <h3>Автотест командлетом</h3>
-    <pre><code>UnrealEditor-Cmd.exe "C:\UE\KingdomOfIsrion\KingdomOfIsrion.uproject" ^
-  -run=IsrionClothInspect ^
-  -Mesh="/Game/Path/To/YourMesh.YourMesh" ^
-  -unattended -nop4 -nosplash -NullRHI</code></pre>
-  </section>
+    </section>
+  </div>
+
+  <!-- ENGLISH PANE -->
+  <div id="pane-en" class="lang-pane">
+    <section>
+      <h2>1. Quick Start</h2>
+      <ol>
+        <li>Open any <code>StaticMesh</code> (curtain, tulle, blanket, flag, garment) in <strong>Static Mesh Editor</strong> and click <strong>Isrion Cloth</strong> on the toolbar.</li>
+        <li>Choose a <strong>Fabric Preset</strong> — the plugin analyzes topology, welds open UV seams (<code>FMergeCoincidentMeshEdges</code>) while keeping UV islands intact, and paints initial cloth weights.</li>
+        <li>Tune <strong>Fabric Weight</strong>, <strong>Simulation Strength</strong>, and <strong>Max Distance</strong>, refine weights with the <strong>Brush</strong>, and test wind in real time with <strong>Live Preview</strong>.</li>
+        <li>Optionally enable <strong>Hide &amp; Drape (<code>bDrapeOverCharacters</code>)</strong> and pick your <strong>Collision Channel</strong> (including custom channels from <em>Project Settings → Collision</em>).</li>
+        <li>Click <strong>Generate Cloth Asset</strong>, then <strong>Place Cloth Actor in Active Level</strong> (or drag <code>DA_*_ClothProfile</code> directly from Content Browser into the Level Viewport).</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>2. Fabric Presets, Weight Map &amp; Brush</h2>
+      <table>
+        <thead><tr><th>Preset</th><th>Use Case</th><th>Auto-Pin</th><th>Physics Profile</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Tulle / Veil</strong></td><td>Sheer curtains, organza, veils</td><td>Top Edge</td><td>Ultra-low mass, strong aerodynamic response</td></tr>
+          <tr><td><strong>Light Curtain</strong></td><td>Silk &amp; thin drapes</td><td>Top Edge</td><td>Graceful folds, responsive to breeze &amp; touch</td></tr>
+          <tr><td><strong>Heavy Curtain</strong></td><td>Velvet &amp; blackout drapes</td><td>Top Edge</td><td>High density, broad calm folds</td></tr>
+          <tr><td><strong>Light / Heavy Clothing</strong></td><td>Dresses, cloaks, wool, leather</td><td>Top / Shoulders</td><td>Balanced silhouette retention and hem flow</td></tr>
+          <tr><td><strong>Bedsheet / Blanket</strong></td><td>Tablecloths, quilts, throws</td><td>Surface Center</td><td>Center anchored on surface, free overhanging edges</td></tr>
+          <tr><td><strong>Banner / Flag</strong></td><td>Flags, standards, pennants</td><td>Left Edge</td><td>Pinned along pole, lively aerodynamic flutter</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><span class="swatch" style="background:#e014d1;"></span><strong>Magenta (0.0):</strong> pinned vertices (rod, shoulders, support).</li>
+        <li><span class="swatch" style="background:#143deb;"></span><span class="swatch" style="background:#0fd1f0;"></span><strong>Blue → Cyan (0.01..0.5):</strong> smooth transition band.</li>
+        <li><span class="swatch" style="background:#fae029;"></span><span class="swatch" style="background:#fafaf5;"></span><strong>Yellow → White (0.5..1.0):</strong> fully dynamic cloth.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. Hide &amp; Drape Mode, Custom Collision Channels &amp; Self-Collision</h2>
+      <div class="callout warn">
+        <strong>Level placement tip:</strong> drag <strong><code>DA_*_ClothProfile</code></strong> into the level (or click <em>Place Cloth Actor</em>) instead of raw <code>SKM_*_Cloth</code> so the spawned <code>AIsrionClothActor</code> includes <code>UIsrionClothComponent</code> with dynamic collisions and wind.
+      </div>
+      <ul>
+        <li><strong>Hide &amp; Drape (<code>bDrapeOverCharacters</code>):</strong> uses a single smooth full-height character capsule envelope (no concave limb gaps from <code>PhysicsAsset</code> that snag cloth), smooth gliding friction (<code>&lt;= 0.22</code>), 2 substeps, and tight LRA tethers (<code>TetherScale = 1.015</code>) so cloth covers a hiding player and releases cleanly without stretching.</li>
+        <li><strong>Custom Collision Channels:</strong> configure <code>ClothCollisionObjectType</code> and <code>InteractionCollisionChannels</code> with any built-in or project-custom channel from <em>Project Settings → Collision</em>.</li>
+        <li><strong>Stable Self-Collision (v1.2.0):</strong> uses rest-pose-culled Chaos Cloth self-collision spheres (<code>bUseSelfCollisionSpheres</code> + <code>BuildSelfCollisionData</code>) with radius auto-clamped to median edge length (<code>&lt;= 0.60 cm</code>) so thin double-sided curtains never explode.</li>
+        <li><strong>Nanite &amp; High-Poly Assets:</strong> reads welded <code>SourceModel</code> LOD 0 when Nanite is OFF, or <code>RenderData</code> LOD 0 + <code>FMergeCoincidentMeshEdges</code> when Nanite is ON, decimating the simulation proxy to <code>MaxSimTriangles</code> (default <code>3000</code>).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. GitHub Releases Updater &amp; C++/Blueprint API</h2>
+      <p>The <strong>Update from GitHub</strong> button queries the GitHub Releases API (<code>https://github.com/Mmitekk/IsrionCloth/releases</code>), shows the latest named release and changelog, downloads the release archive safely without touching locked editor DLLs, and immediately writes the updated version into <code>IsrionCloth.uplugin</code>.</p>
+      <pre><code>ClothComponent-&gt;LoadFromProfile(MyClothProfile, true);
+ClothComponent-&gt;SetFabricPreset(EIsrionClothFabricPreset::HeavyCurtain, false);
+ClothComponent-&gt;SetFabricWeight(0.65f);
+ClothComponent-&gt;SetSimulationStrength(0.95f);
+ClothComponent-&gt;SetDrapeOverCharacters(true, 4.0f);
+ClothComponent-&gt;SetInteractionCollisionChannels({ ECC_GameTraceChannel1, ECC_Pawn });
+ClothComponent-&gt;ResetClothSimulation();</code></pre>
+    </section>
+  </div>
 
   <footer>
-    IsrionCloth v1.1.0 &bull; <a href="https://github.com/Mmitekk/IsrionCloth" style="color:var(--muted);">github.com/Mmitekk/IsrionCloth</a> &bull; Unreal Engine 5.8
+    IsrionCloth v1.2.0 &bull; <a href="https://github.com/Mmitekk/IsrionCloth" style="color:var(--muted);">github.com/Mmitekk/IsrionCloth</a> &bull; Unreal Engine 5.8
   </footer>
 </div>
+<script>
+function switchLang(lang, btn) {
+  document.querySelectorAll('.lang-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.lang-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('pane-' + lang).classList.add('active');
+  btn.classList.add('active');
+  document.documentElement.lang = lang;
+}
+</script>
 </body>
 </html>

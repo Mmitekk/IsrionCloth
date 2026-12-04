@@ -479,17 +479,86 @@ int32 UIsrionClothInspectCommandlet::Main(const FString& Params)
 				FString::Printf(TEXT("PostColliderDeltaCm=%.2f"), PostColliderDisp));
 
 			// Verify Hide & Drape mode + Custom collision channels API
-			ClothComp->SetDrapeOverCharacters(true, 8.0f);
+			ClothComp->SetDrapeOverCharacters(true, 4.0f);
 			TArray<TEnumAsByte<ECollisionChannel>> CustomChannels = { ECC_GameTraceChannel1, ECC_Pawn };
 			ClothComp->SetInteractionCollisionChannels(CustomChannels);
 			const bool bDrapeOk = ClothComp->bDrapeOverCharacters
-				&& FMath::IsNearlyEqual(ClothComp->DrapeClearanceCm, 8.0f)
-				&& ClothComp->ClothMaxDistanceScale > 1.2f
+				&& FMath::IsNearlyEqual(ClothComp->DrapeClearanceCm, 4.0f)
+				&& ClothComp->ClothMaxDistanceScale > 1.05f
 				&& ClothComp->GetCollisionResponseToChannel(ECC_GameTraceChannel1) == ECR_Overlap
 				&& ClothComp->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Overlap;
 			Check(bDrapeOk, TEXT("DrapeAndCustomChannelAPI"),
 				FString::Printf(TEXT("MaxDistScale=%.2f CustomChanResp=%d"),
 					ClothComp->ClothMaxDistanceScale, int32(ClothComp->GetCollisionResponseToChannel(ECC_GameTraceChannel1))));
+
+			// Verify Self-Collision with culled spheres does NOT explode on double-sided curtains
+			{
+				FIsrionClothSettings SelfColSettings = BuildSettings;
+				SelfColSettings.FabricPreset = EIsrionClothFabricPreset::HeavyCurtain;
+				SelfColSettings.bEnableSelfCollisions = true;
+				USkeleton* SelfSkel = nullptr;
+				FString SelfMsg;
+				USkeletalMesh* SelfSKM = UIsrionClothAssetFactory::BuildTransientPreviewSkeletalMesh(
+					TempSM, CurtainVerts, CurtainWeights, SelfColSettings, SelfSkel, SelfMsg);
+				bool bSelfConfigSafe = false;
+				double SelfMaxDisp = 0.0;
+				bool bSelfHasNaN = false;
+				if (SelfSKM && SelfSKM->GetMeshClothingAssets().Num() > 0)
+				{
+					if (UClothingAssetCommon* SelfAsset = Cast<UClothingAssetCommon>(SelfSKM->GetMeshClothingAssets()[0]))
+					{
+						const UChaosClothConfig* SCfg = SelfAsset->GetClothConfig<UChaosClothConfig>();
+						bSelfConfigSafe = SCfg && !SCfg->bUseSelfCollisions && SCfg->bUseSelfCollisionSpheres
+							&& SCfg->SelfCollisionSphereRadius > 0.1f && SCfg->SelfCollisionSphereRadius <= 0.65f;
+					}
+
+					UIsrionClothComponent* SelfComp = NewObject<UIsrionClothComponent>(GetTransientPackage(), NAME_None, RF_Transient);
+					SelfComp->SetSkeletalMesh(SelfSKM);
+					SelfComp->SetForcedLOD(1);
+					SelfComp->bManualPreviewStepping = true;
+					SelfComp->FabricPreset = EIsrionClothFabricPreset::HeavyCurtain;
+					SelfComp->bEnableSelfCollisions = true;
+					SelfComp->bUseLocalWind = true;
+					SelfComp->LocalWindVelocity = FVector(240.0, 0.0, 0.0);
+					SelfComp->RegisterComponentWithWorld(TestWorld);
+					SelfComp->RefreshBoneTransforms();
+					SelfComp->RecreateClothingActors();
+					SelfComp->UpdateClothTransform(ETeleportType::TeleportPhysics);
+					SelfComp->ApplyClothParameters();
+
+					SelfComp->StepClothSimulationManual(1.0f / 60.0f);
+					TMap<int32, FClothSimulData> Map0;
+					FMatrix L2W0 = FMatrix::Identity;
+					float Blend0 = 0.0f;
+					SelfComp->GetUpdateClothSimulationData_AnyThread(Map0, L2W0, Blend0);
+					TArray<FVector3f> P0;
+					for (const TPair<int32, FClothSimulData>& Pair : Map0) { if (Pair.Value.Positions.Num() > 0) { P0 = Pair.Value.Positions; break; } }
+
+					for (int32 F = 0; F < 25; ++F)
+					{
+						SelfComp->StepClothSimulationManual(1.0f / 60.0f);
+					}
+					TMap<int32, FClothSimulData> Map1;
+					FMatrix L2W1 = FMatrix::Identity;
+					float Blend1 = 0.0f;
+					SelfComp->GetUpdateClothSimulationData_AnyThread(Map1, L2W1, Blend1);
+					TArray<FVector3f> P1;
+					for (const TPair<int32, FClothSimulData>& Pair : Map1) { if (Pair.Value.Positions.Num() > 0) { P1 = Pair.Value.Positions; break; } }
+
+					const int32 N = FMath::Min(P0.Num(), P1.Num());
+					for (int32 i = 0; i < N; ++i)
+					{
+						if (P1[i].ContainsNaN()) { bSelfHasNaN = true; break; }
+						SelfMaxDisp = FMath::Max(SelfMaxDisp, double(FVector3f::Dist(P0[i], P1[i])));
+					}
+
+					SelfComp->ReleaseAllClothingResources();
+					SelfComp->UnregisterComponent();
+					SelfComp->DestroyComponent();
+				}
+				Check(bSelfConfigSafe && !bSelfHasNaN && SelfMaxDisp < 120.0, TEXT("SelfCollisionStableNoExplosion"),
+					FString::Printf(TEXT("SafeCfg=%d NaN=%d MaxDispCm=%.2f"), bSelfConfigSafe ? 1 : 0, bSelfHasNaN ? 1 : 0, SelfMaxDisp));
+			}
 
 			ClothComp->ReleaseAllClothingResources();
 			ClothComp->UnregisterComponent();

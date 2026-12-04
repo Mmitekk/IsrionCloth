@@ -215,8 +215,7 @@ void UIsrionClothComponent::ApplyClothParameters()
 	const FIsrionClothPhysicsParams Params = UIsrionClothPresetLibrary::ComputeEffectiveParams(
 		FabricPreset, FabricWeight, SimulationStrength, -1.0f, bEnableSelfCollisions);
 
-	const float DrapeClearance = bDrapeOverCharacters ? FMath::Clamp(DrapeClearanceCm, 1.0f, 25.0f) : 0.0f;
-	const float DrapeDistMult = bDrapeOverCharacters ? FMath::Clamp(DrapeMaxDistanceBoost, 1.0f, 3.0f) : 1.0f;
+	const float DrapeDistMult = bDrapeOverCharacters ? FMath::Clamp(DrapeMaxDistanceBoost, 1.0f, 2.0f) : 1.0f;
 
 	bCollideWithEnvironment = bCollideWithWorld;
 	bForceCollisionUpdate = (bCollideWithWorld || bInteractWithCharacters);
@@ -230,7 +229,7 @@ void UIsrionClothComponent::ApplyClothParameters()
 		return;
 	}
 
-	const int32 EffectiveIterations = bDrapeOverCharacters ? FMath::Max(Params.IterationCount, 4) : Params.IterationCount;
+	const int32 EffectiveIterations = bDrapeOverCharacters ? FMath::Max(Params.IterationCount, 3) : Params.IterationCount;
 	const int32 EffectiveMaxIterations = bDrapeOverCharacters ? FMath::Max(Params.MaxIterationCount, 12) : Params.MaxIterationCount;
 	const int32 EffectiveSubsteps = bDrapeOverCharacters ? FMath::Max(Params.SubdivisionCount, 2) : Params.SubdivisionCount;
 
@@ -238,10 +237,20 @@ void UIsrionClothComponent::ApplyClothParameters()
 	ChaosSimInteractor->SetMaxNumIterations(EffectiveMaxIterations);
 	ChaosSimInteractor->SetNumSubsteps(EffectiveSubsteps);
 
-	const float EffectiveCollisionThickness = Params.CollisionThickness + DrapeClearance;
-	const float EffectiveFriction = bDrapeOverCharacters ? FMath::Max(Params.FrictionCoefficient, 0.85f) : Params.FrictionCoefficient;
-	const bool bUseCCD = bDrapeOverCharacters;
-	const float EffectiveTetherScale = bDrapeOverCharacters ? FMath::Max(Params.TetherScale, 1.06f) : Params.TetherScale;
+	// In Hide & Drape mode:
+	// - Clearance is applied ONCE on the smooth character hull capsule (never double-counted into CollisionThickness).
+	// - Low friction (<= 0.22) lets cloth glide smoothly over shoulders/head and release cleanly when walking away.
+	// - Tight LRA tethers prevent elastic 3-meter stretching; 2 substeps prevent tunneling without CCD vertex-trapping.
+	const float EffectiveCollisionThickness = bDrapeOverCharacters
+		? FMath::Clamp(Params.CollisionThickness + 0.6f, 1.2f, 2.5f)
+		: Params.CollisionThickness;
+	const float EffectiveFriction = bDrapeOverCharacters
+		? FMath::Min(Params.FrictionCoefficient, 0.22f)
+		: Params.FrictionCoefficient;
+	const bool bUseCCD = false;
+	const float EffectiveTetherStiffness = bDrapeOverCharacters ? FMath::Max(Params.TetherStiffness, 0.96f) : Params.TetherStiffness;
+	const float EffectiveTetherScale = bDrapeOverCharacters ? 1.015f : Params.TetherScale;
+	const float SafeSelfThickness = FMath::Clamp(Params.SelfCollisionThickness, 0.15f, 0.60f);
 
 	for (const TObjectPtr<UClothingAssetBase>& AssetPtr : SKM->GetMeshClothingAssets())
 	{
@@ -262,14 +271,14 @@ void UIsrionClothComponent::ApplyClothParameters()
 				FVector2D(Params.BucklingStiffness, Params.BucklingStiffness));
 
 			ClothInteractor->SetLongRangeAttachment(
-				FVector2D(Params.TetherStiffness, Params.TetherStiffness),
+				FVector2D(EffectiveTetherStiffness, EffectiveTetherStiffness),
 				FVector2D(EffectiveTetherScale, EffectiveTetherScale));
 
 			ClothInteractor->SetCollision(
 				EffectiveCollisionThickness,
 				EffectiveFriction,
 				bUseCCD,
-				Params.SelfCollisionThickness);
+				SafeSelfThickness);
 
 			ClothInteractor->SetDamping(Params.DampingCoefficient, Params.LocalDampingCoefficient);
 			ClothInteractor->SetGravity(Params.GravityScale, false, FVector(0.0, 0.0, -980.665));
@@ -398,7 +407,8 @@ void UIsrionClothComponent::UpdateDynamicClothCollisions()
 		QueryParams);
 
 	TArray<TWeakObjectPtr<USkeletalMeshComponent>> DesiredCharMeshes;
-	TSet<AActor*> ProcessedPawnActors;
+	TSet<AActor*> ActorsWithPhysicsAsset;
+	TSet<AActor*> ActorsWithCapsuleHull;
 	TSet<UPrimitiveComponent*> ProcessedPrimComps;
 	FClothCollisionData ExternalColliders;
 
@@ -413,39 +423,49 @@ void UIsrionClothComponent::UpdateDynamicClothCollisions()
 
 		AActor* HitActor = PrimComp->GetOwner();
 
-		// 1. Register SkeletalMesh PhysicsAsset (arms, legs, torso, head) when enabled
-		if (bUseCharacterPhysicsAsset)
+		// 1. Register SkeletalMesh PhysicsAsset ONLY when Hide & Drape is OFF.
+		// In Hide & Drape mode, stacking bone-limb capsules AND an outer capsule creates concave pockets
+		// that trap cloth vertices and make curtains snag/stretch behind the player.
+		if (!bDrapeOverCharacters && bUseCharacterPhysicsAsset)
 		{
 			if (USkeletalMeshComponent* SkelComp = Cast<USkeletalMeshComponent>(PrimComp))
 			{
 				if (SkelComp->GetPhysicsAsset() != nullptr)
 				{
 					DesiredCharMeshes.AddUnique(SkelComp);
+					if (HitActor) { ActorsWithPhysicsAsset.Add(HitActor); }
 				}
 			}
 			else if (APawn* HitPawn = Cast<APawn>(HitActor))
 			{
-				if (!ProcessedPawnActors.Contains(HitPawn))
+				if (!ActorsWithPhysicsAsset.Contains(HitPawn))
 				{
-					ProcessedPawnActors.Add(HitPawn);
 					TInlineComponentArray<USkeletalMeshComponent*> PawnMeshes(HitPawn);
 					for (USkeletalMeshComponent* PawnMesh : PawnMeshes)
 					{
 						if (IsValid(PawnMesh) && PawnMesh != this && PawnMesh->GetPhysicsAsset() != nullptr)
 						{
 							DesiredCharMeshes.AddUnique(PawnMesh);
+							ActorsWithPhysicsAsset.Add(HitPawn);
 						}
 					}
 				}
 			}
 		}
 
-		// 2. Convert primitive shapes into local-space Chaos Cloth external colliders
+		// 2. Convert primitive shapes into ONE clean, non-overlapping local-space Chaos Cloth collider per actor
 		if (UCapsuleComponent* Capsule = Cast<UCapsuleComponent>(PrimComp))
 		{
+			// Skip duplicate capsule if this actor is already using its PhysicsAsset in normal mode
+			if (HitActor && (ActorsWithPhysicsAsset.Contains(HitActor) || ActorsWithCapsuleHull.Contains(HitActor)))
+			{
+				continue;
+			}
+			if (HitActor) { ActorsWithCapsuleHull.Add(HitActor); }
+
 			const float BaseRadius = Capsule->GetScaledCapsuleRadius();
 			const float WorldRadius = BaseRadius * FMath::Clamp(CharacterCapsuleRadiusScale, 0.5f, 2.5f) + ExtraClearanceWorld;
-			const float WorldHalfHeight = Capsule->GetScaledCapsuleHalfHeight() + (bDrapeOverCharacters ? ExtraClearanceWorld * 0.5f : 0.0f);
+			const float WorldHalfHeight = Capsule->GetScaledCapsuleHalfHeight() + (bDrapeOverCharacters ? 4.0f : 0.0f);
 			const float HalfCyl = FMath::Max(0.0f, WorldHalfHeight - BaseRadius);
 			const FVector CenterW = Capsule->GetComponentLocation();
 			const FVector UpW = Capsule->GetUpVector();
@@ -457,31 +477,34 @@ void UIsrionClothComponent::UpdateDynamicClothCollisions()
 			const int32 Idx0 = ExternalColliders.Spheres.Add(FClothCollisionPrim_Sphere(LocalRadius, TopL, INDEX_NONE));
 			const int32 Idx1 = ExternalColliders.Spheres.Add(FClothCollisionPrim_Sphere(LocalRadius, BotL, INDEX_NONE));
 			ExternalColliders.SphereConnections.Add(FClothCollisionPrim_SphereConnection(Idx0, Idx1));
-
-			// In Hide & Drape mode, add a protective shoulder/head dome sphere so limbs/head stay concealed behind cloth
-			if (bDrapeOverCharacters)
-			{
-				const FVector HeadW = CenterW + UpW * (HalfCyl * 0.85f);
-				const FVector HeadL = ClothWorldToLocal.TransformPosition(HeadW);
-				const float HeadRadiusL = (WorldRadius * 1.12f) / CompScale;
-				ExternalColliders.Spheres.Add(FClothCollisionPrim_Sphere(HeadRadiusL, HeadL, INDEX_NONE));
-			}
 		}
 		else if (USphereComponent* Sphere = Cast<USphereComponent>(PrimComp))
 		{
+			if (HitActor && (ActorsWithPhysicsAsset.Contains(HitActor) || ActorsWithCapsuleHull.Contains(HitActor)))
+			{
+				continue;
+			}
 			const FVector CenterL = ClothWorldToLocal.TransformPosition(Sphere->GetComponentLocation());
 			const float LocalRadius = (Sphere->GetScaledSphereRadius() + ExtraClearanceWorld) / CompScale;
 			ExternalColliders.Spheres.Add(FClothCollisionPrim_Sphere(LocalRadius, CenterL, INDEX_NONE));
 		}
 		else if (UBoxComponent* Box = Cast<UBoxComponent>(PrimComp))
 		{
+			if (HitActor && (ActorsWithPhysicsAsset.Contains(HitActor) || ActorsWithCapsuleHull.Contains(HitActor)))
+			{
+				continue;
+			}
 			const FTransform PrimLocalTx = Box->GetComponentTransform() * ClothWorldToLocal;
 			const FVector HalfExt = (Box->GetScaledBoxExtent() + FVector(ExtraClearanceWorld)) / CompScale;
 			ExternalColliders.Boxes.Add(FClothCollisionPrim_Box(PrimLocalTx.GetLocation(), PrimLocalTx.GetRotation(), HalfExt, INDEX_NONE));
 		}
 		else if (!Cast<USkeletalMeshComponent>(PrimComp))
 		{
-			// Custom-channel StaticMesh or other primitive collider: approximate with an oriented box
+			if (HitActor && (ActorsWithPhysicsAsset.Contains(HitActor) || ActorsWithCapsuleHull.Contains(HitActor)))
+			{
+				continue;
+			}
+			// Custom-channel StaticMesh or other primitive collider: approximate with a box
 			const FBoxSphereBounds PrimBounds = PrimComp->Bounds;
 			const FVector CenterL = ClothWorldToLocal.TransformPosition(PrimBounds.Origin);
 			const FVector HalfExt = (PrimBounds.BoxExtent + FVector(ExtraClearanceWorld)) / CompScale;

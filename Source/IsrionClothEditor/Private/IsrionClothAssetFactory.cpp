@@ -673,6 +673,32 @@ bool UIsrionClothAssetFactory::AttachChaosClothToSkeletalMesh(
 
 		UIsrionClothPresetLibrary::ApplyParamsToChaosConfig(Params, ChaosConfig, SharedConfig);
 
+		// Compute median physical edge length so self-collision sphere radius never exceeds safe rest-pose clearance
+		float SafeSelfRadius = ChaosConfig->SelfCollisionSphereRadius;
+		if (PhysMesh.Indices.Num() >= 3)
+		{
+			TArray<float> EdgeLens;
+			EdgeLens.Reserve(FMath::Min(PhysMesh.Indices.Num(), 3000));
+			const int32 StepTris = FMath::Max(1, (PhysMesh.Indices.Num() / 3) / 1000);
+			for (int32 t = 0; t + 2 < PhysMesh.Indices.Num(); t += 3 * StepTris)
+			{
+				const FVector3f& V0 = PhysMesh.Vertices[PhysMesh.Indices[t]];
+				const FVector3f& V1 = PhysMesh.Vertices[PhysMesh.Indices[t + 1]];
+				const FVector3f& V2 = PhysMesh.Vertices[PhysMesh.Indices[t + 2]];
+				EdgeLens.Add(FVector3f::Dist(V0, V1));
+				EdgeLens.Add(FVector3f::Dist(V1, V2));
+				EdgeLens.Add(FVector3f::Dist(V2, V0));
+			}
+			if (EdgeLens.Num() > 0)
+			{
+				EdgeLens.Sort();
+				const float MedianEdge = EdgeLens[EdgeLens.Num() / 2];
+				SafeSelfRadius = FMath::Clamp(FMath::Min(ChaosConfig->SelfCollisionSphereRadius, MedianEdge * 0.28f), 0.15f, 0.60f);
+				ChaosConfig->SelfCollisionSphereRadius = SafeSelfRadius;
+				ChaosConfig->SelfCollisionThickness = SafeSelfRadius;
+			}
+		}
+
 		// 6. Map normalized [0..1] weights -> MaxDistance (cm)
 		FPointWeightMap* MaxDistMask = nullptr;
 		for (FPointWeightMap& Mask : ClothLod.PointWeightMaps)
@@ -704,6 +730,10 @@ bool UIsrionClothAssetFactory::AttachChaosClothToSkeletalMesh(
 			PhysMesh.CalculateInverseMasses();
 		}
 		PhysMesh.CalculateTethers(true, /*bUseGeodesicDistance=*/ false);
+		if (ChaosConfig->bUseSelfCollisionSpheres)
+		{
+			PhysMesh.BuildSelfCollisionData(SafeSelfRadius * ChaosConfig->SelfCollisionSphereRadiusCullMultiplier);
+		}
 		ClothAsset->InvalidateAllCachedData();
 
 		// 7. Register on SkeletalMesh and bind section

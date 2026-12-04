@@ -47,22 +47,22 @@ public:
 	bool bInteractWithCharacters = true;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Isrion Cloth|Collision", meta = (DisplayName = "Запас зоны поиска (см)", ClampMin = "20.0", ClampMax = "600.0", EditCondition = "bInteractWithCharacters", ToolTip = "Дополнительный радиус вокруг габаритов ткани (в см), в пределах которого ищутся подходящие персонажи и объекты коллизии."))
-	float CharacterInteractionPaddingCm = 120.0f;
+	float CharacterInteractionPaddingCm = 160.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Isrion Cloth|Collision", meta = (DisplayName = "Множитель радиуса капсулы", ClampMin = "0.5", ClampMax = "2.5", EditCondition = "bInteractWithCharacters", ToolTip = "Коэффициент расширения капсулы персонажа (например, 1.15), чтобы ткань мягко огибала корпус без протыкания."))
 	float CharacterCapsuleRadiusScale = 1.15f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Isrion Cloth|Collision", meta = (DisplayName = "Использовать PhysicsAsset персонажа", EditCondition = "bInteractWithCharacters", ToolTip = "Если включено, подключает точные коллайдеры конечностей (руки, ноги, торс, голова) из PhysicsAsset персонажа через AddClothCollisionSource."))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Isrion Cloth|Collision", meta = (DisplayName = "Использовать PhysicsAsset персонажа", EditCondition = "bInteractWithCharacters", ToolTip = "Если включено (при выключенном режиме укрытия), подключает точные коллайдеры конечностей из PhysicsAsset персонажа вместо общей капсулы. В режиме укрытия автоматически используется единая гладкая капсула, чтобы ткань не цеплялась за зазоры между костями."))
 	bool bUseCharacterPhysicsAsset = true;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Isrion Cloth|Hide & Drape", meta = (DisplayName = "Обволакивать персонажа (укрытие)", ToolTip = "Режим укрытия (прятки за шторой/покрывалом): включает CCD против протыкания, повышает толщину коллизии, трение, итерации и запас растяжения, а также добавляет защитный купол вокруг тела и головы, чтобы сетка персонажа не просвечивала сквозь ткань."))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Isrion Cloth|Hide & Drape", meta = (DisplayName = "Обволакивать персонажа (укрытие)", ToolTip = "Режим укрытия (прятки за шторой/покрывалом): строит единую гладкую защитную капсулу вокруг тела и головы персонажа (без карманов PhysicsAsset), снижает трение для плавного скольжения ткани, повышает подшаги и жёсткость тезеров против зацепов и резинового растяжения."))
 	bool bDrapeOverCharacters = false;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Isrion Cloth|Hide & Drape", meta = (DisplayName = "Зазор укрытия (см)", ClampMin = "1.0", ClampMax = "25.0", UIMin = "2.0", UIMax = "15.0", EditCondition = "bDrapeOverCharacters", ToolTip = "Дополнительный отступ ткани от тела и головы персонажа (в см), предотвращающий проглядывание полигонов персонажа сквозь штору."))
-	float DrapeClearanceCm = 6.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Isrion Cloth|Hide & Drape", meta = (DisplayName = "Зазор укрытия (см)", ClampMin = "1.0", ClampMax = "20.0", UIMin = "1.0", UIMax = "12.0", EditCondition = "bDrapeOverCharacters", ToolTip = "Дополнительный отступ гладкой защитной капсулы от тела и головы персонажа (в см), предотвращающий проглядывание полигонов персонажа сквозь штору."))
+	float DrapeClearanceCm = 4.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Isrion Cloth|Hide & Drape", meta = (DisplayName = "Запас растяжения при укрытии", ClampMin = "1.0", ClampMax = "3.0", UIMin = "1.0", UIMax = "2.5", EditCondition = "bDrapeOverCharacters", ToolTip = "Увеличивает допустимый ход ткани (MaxDistanceScale) в режиме укрытия, чтобы полотно свободно накрывало стоящего или присевшего за ним персонажа."))
-	float DrapeMaxDistanceBoost = 1.6f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Isrion Cloth|Hide & Drape", meta = (DisplayName = "Запас растяжения при укрытии", ClampMin = "1.0", ClampMax = "2.0", UIMin = "1.0", UIMax = "1.6", EditCondition = "bDrapeOverCharacters", ToolTip = "Умеренно увеличивает допустимый ход ткани (MaxDistanceScale) в режиме укрытия, чтобы полотно мягко огибало персонажа без вытягивания в длину."))
+	float DrapeMaxDistanceBoost = 1.25f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Isrion Cloth|Wind", meta = (DisplayName = "Использовать локальный ветер", ToolTip = "Включает собственный вектор ветра с порывами конкретно для этой ткани (независимо от глобального WindDirectionalSource)."))
 	bool bUseLocalWind = false;

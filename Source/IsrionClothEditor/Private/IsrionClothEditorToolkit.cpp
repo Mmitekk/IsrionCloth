@@ -813,16 +813,16 @@ TSharedRef<SWidget> FIsrionClothEditorToolkit::BuildToolkitWidget()
 						.Text_Lambda([this]()
 						{
 							const UIsrionClothEditorMode* M = GetClothMode();
-							return FText::FromString(FString::Printf(TEXT("Зазор укрытия (%.0f см)"), M ? M->Settings.DrapeClearanceCm : 6.0f));
+							return FText::FromString(FString::Printf(TEXT("Зазор укрытия (%.0f см)"), M ? M->Settings.DrapeClearanceCm : 4.0f));
 						})
-						.ToolTipText(LOCTEXT("DrapeClearanceTip", "Дополнительный защитный отступ ткани от тела и головы персонажа в режиме укрытия (см)."))
+						.ToolTipText(LOCTEXT("DrapeClearanceTip", "Дополнительный защитный отступ гладкой оболочки от тела и головы персонажа в режиме укрытия (см)."))
 						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 8.5f))
 					]
 					+ SHorizontalBox::Slot().FillWidth(0.55f)
 					[
 						SNew(SSlider)
-						.MinValue(2.0f).MaxValue(15.0f)
-						.Value_Lambda([this]() { const UIsrionClothEditorMode* M = GetClothMode(); return M ? M->Settings.DrapeClearanceCm : 6.0f; })
+						.MinValue(1.0f).MaxValue(12.0f)
+						.Value_Lambda([this]() { const UIsrionClothEditorMode* M = GetClothMode(); return M ? M->Settings.DrapeClearanceCm : 4.0f; })
 						.OnValueChanged_Lambda([this](float V) { if (UIsrionClothEditorMode* M = GetClothMode()) { M->Settings.DrapeClearanceCm = V; } })
 					]
 				]
@@ -1234,13 +1234,26 @@ TSharedRef<SWidget> FIsrionClothEditorToolkit::BuildToolkitWidget()
 					SNew(SButton)
 					.HAlign(HAlign_Center)
 					.ContentPadding(FMargin(6.0f, 4.0f))
-					.ToolTipText(LOCTEXT("UpdateGitBtnTip", "Проверяет наличие новой версии IsrionCloth в репозитории GitHub (https://github.com/Mmitekk/IsrionCloth) и загружает обновление исходников и документации."))
+					.ToolTipText(LOCTEXT("UpdateGitBtnTip", "Проверяет наличие нового релиза IsrionCloth в GitHub Releases (https://github.com/Mmitekk/IsrionCloth/releases) и скачивает обновление с простановкой версии в IsrionCloth.uplugin."))
 					.OnClicked(this, &FIsrionClothEditorToolkit::OnClickUpdateFromGitHub)
 					[
 						SNew(STextBlock)
-						.Text(FText::FromString(FString::Printf(TEXT("Обновить плагин с GitHub (v%s)"), *FIsrionClothGitUpdater::GetLocalPluginVersion())))
+						.Text_Lambda([]()
+						{
+							const FString DiskVer = FIsrionClothGitUpdater::GetLocalPluginVersion();
+							if (FIsrionClothGitUpdater::IsUpdatePendingRestart())
+							{
+								return FText::FromString(FString::Printf(TEXT("Обновлено до v%s (перезапустите UE Editor)"), *DiskVer));
+							}
+							return FText::FromString(FString::Printf(TEXT("Обновить плагин с GitHub (v%s)"), *DiskVer));
+						})
 						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 8.5f))
-						.ColorAndOpacity(FLinearColor(0.65f, 0.85f, 1.0f))
+						.ColorAndOpacity_Lambda([]()
+						{
+							return FIsrionClothGitUpdater::IsUpdatePendingRestart()
+								? FLinearColor(0.45f, 0.95f, 0.55f)
+								: FLinearColor(0.65f, 0.85f, 1.0f);
+						})
 					]
 				]
 			]

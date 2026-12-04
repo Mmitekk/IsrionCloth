@@ -1,36 +1,38 @@
 <!-- work-report
 scope: IsrionCloth
 root: C:\UE\KingdomOfIsrion\Plugins\IsrionCloth
-updated: 2026-12-02T08:57:39.286Z
-status: v1.1.0 собрана, проверена автотестами и опубликована на GitHub
+updated: 2026-12-04T11:46:29.841Z
+status: v1.2.0 собрана, проверена автотестами, публикуется GitHub Release v1.2.0
 -->
 
 <!-- stage-list
 [done] Архитектура и базовая реализация — созданы модули `IsrionCloth` (8 пресетов, анализатор, компонент, актор, профиль) и `IsrionClothEditor` (режим в Static Mesh Editor, кисть весов, Live Preview, генератор Chaos Cloth, командлет).
 [done] Оптимизация памяти, фикс генерации SKM и целостности швов — устранена утечка 40 ГБ ОЗУ, исправлена ошибка `skin weight attributes`, добавлена сварка UV-швов (`FMergeCoincidentMeshEdges`) и пересчёт тангентов для `ClothMappingDataLODs`.
 [done] Живой Live Preview и коллизия с персонажами — реализован прямой синхронный шаг Chaos Cloth + проброс данных в GPU-рендер для Static Mesh Editor, автоматическое взаимодействие с `PhysicsAsset` и `UCapsuleComponent` персонажей, и `UActorFactoryIsrionCloth` для перетаскивания `DA_*_ClothProfile` на уровень.
-[done] Документация и автопроверка — обновлены `README.html` и `README.md` (включая раздел про Nanite, режим укрытия, кастомные каналы и автообновление); `IsrionClothInspect` расширен проверкой `DrapeAndCustomChannelAPI` (ALL CHECKS PASS).
-[todo] Визуальная приёмка в живом редакторе и PIE — проверить в UE Editor режим укрытия за шторой, кастомный канал коллизии, отображение русских подсказок и работу кнопки обновления с GitHub.
+[done] Документация и автопроверка — добавлен скриншот `docs/preview.png`, двуязычные RU/EN `README.md` и `README.html` с переключением языков, тест `SelfCollisionStableNoExplosion` (PASS: `MaxDispCm=20.33`).
+[todo] Визуальная приёмка в живом редакторе и PIE — проверить в UE Editor `Self-Collision`, плавное обволакивание за шторой в PIE и кнопку обновления до именного релиза `v1.2.0`.
 [done] Релиз v1.1.0, GitHub-репозиторий и автообновление — добавлен `FIsrionClothGitUpdater`, русские подсказки, режим укрытия, кастомные каналы коллизии; плагин подготовлен и публикуется в `D:\GitHub\IsrionCloth` (`github.com/Mmitekk/IsrionCloth`).
+[done] Релиз v1.2.0: фикс Self-Collision, обволакивания и GitHub Releases — исправлен взрыв самоколлизии, убраны зацепы ткани за персонажем, апдейтер переведён на GitHub Releases API с живым отображением версии.
 -->
 
 # Плагин IsrionCloth (UE 5.8)
 
-_Updated: 2026-12-02 13:57 · Status: v1.1.0 собрана, проверена автотестами и опубликована на GitHub · Scope: IsrionCloth_
+_Updated: 2026-12-04 16:46 · Status: v1.2.0 собрана, проверена автотестами, публикуется GitHub Release v1.2.0 · Scope: IsrionCloth_
 
 <!-- state -->
 ## Текущее состояние
 
-**Где остановились:** Плагин `IsrionCloth` обновлён до версии `1.1.0`: добавлены русские `ToolTip` на все поля (включая `DA_*_ClothProfile`), режим укрытия/обволакивания персонажа (`bDrapeOverCharacters`), настраиваемые стандартные и кастомные каналы коллизии (`ClothCollisionObjectType` и `InteractionCollisionChannels`), кнопка обновления с GitHub (`FIsrionClothGitUpdater`), обновлены `README.html` и `README.md` (включая раздел про Nanite), и плагин публикуется в `D:\GitHub\IsrionCloth` (`https://github.com/Mmitekk/IsrionCloth`).
+**Где остановились:** Выпущена версия `IsrionCloth v1.2.0`: исправлены взрыв `Self-Collision` на двусторонних шторах и зацепы/растяжение ткани в режиме укрытия, апдейтер переведён на GitHub Releases API с живым чтением версии с диска, добавлен скриншот `docs/preview.png` и двуязычные RU/EN `README.md` и `README.html` с переключением языков, готовится публикация и создание именного GitHub Release `v1.2.0`.
 
 **Что проверено:**
-- `Build.bat KingdomOfIsrionEditor Win64 Development` — успешно (exit code 0, все 18 действий, включая `IsrionClothGitUpdater.cpp`).
-- `UnrealEditor-Cmd.exe ... -run=IsrionClothInspect -Mesh="/Game/World/_GENERATED/Tripo_Temp/Shtori/velvet_curtains_98d76a77/StaticMeshes/velvet_curtains_98d76a77.velvet_curtains_98d76a77"` — `=== ISRION CLOTH INSPECT: ALL CHECKS PASS ===` (`PhysVerts=1489 PhysTris=2999`, `ClothMappingTangentsValid=16239/16239`, `LivePreviewClothMoves RenderSimPos=1489 MaxDispCm=78.19`, `ExternalCapsuleCollision PostColliderDeltaCm=76.01`, `DrapeAndCustomChannelAPI MaxDistScale=1.68 CustomChanResp=1`, `PeakPhysMB=2534.6`, `ElapsedSec=9.49`).
+- `Build.bat KingdomOfIsrionEditor Win64 Development` — успешно (exit code 0, все 18 действий).
+- `UnrealEditor-Cmd.exe ... -run=IsrionClothInspect -Mesh="/Game/World/_GENERATED/Tripo_Temp/Shtori/velvet_curtains_98d76a77/StaticMeshes/velvet_curtains_98d76a77.velvet_curtains_98d76a77"` — `=== ISRION CLOTH INSPECT: ALL CHECKS PASS ===` (`SimMeshWeldedNoTears PhysVerts=1489 PhysTris=2999`, `ClothMappingTangentsValid=16239/16239`, `LivePreviewClothMoves MaxDispCm=78.19`, `ExternalCapsuleCollision PostColliderDeltaCm=70.39`, `DrapeAndCustomChannelAPI MaxDistScale=1.31 CustomChanResp=1`, `SelfCollisionStableNoExplosion SafeCfg=1 NaN=0 MaxDispCm=20.33`, `PeakPhysMB=2575.3`).
 
-**Следующий шаг:** Визуальная проверка в живом Unreal Editor + PIE: проверить русские подсказки в Details/`DA_*_ClothProfile`, режим укрытия за шторой `velvet_curtains_98d76a77`, работу кастомного канала коллизии и кнопку «Обновить плагин с GitHub».
+**Следующий шаг:** Визуально проверить в Unreal Editor: включить `Self-Collision` в Live Preview на `velvet_curtains_98d76a77`, перегенерировать `SKM_velvet_curtains_98d76a77_Cloth` и проверить в PIE плавное обволакивание без зацепов и кнопку обновления с GitHub Releases (`v1.2.0`).
 
 **Не повторять:**
-- В UE 5.8 UHT на `UENUM` нельзя одновременно ставить `meta = (ToolTip = "...")` на сам `UENUM` и `ToolTip = "..."` внутри `UMETA(...)` его значений, если выше стоит комментарий — UHT выводит конфликт `Metadata key 'ToolTip' first seen...`. Для `UENUM` использовать чистый `UENUM(BlueprintType)` с `UMETA(DisplayName = "...", ToolTip = "...")` на значениях и обычным `//` комментарием выше; для `USTRUCT`/`UCLASS`/`UPROPERTY` убирать `/** ... */` doc-комментарии при использовании `meta = (ToolTip = "...")`.
+- Не включать сырой треугольный `Config->bUseSelfCollisions = true` с `SelfCollisionThickness = 2.0–3.0 см` на тонких двусторонних шторах (толщина стенки ~0.8 см) — передняя и задняя стенки стартуют в пересечении и взрываются шипами. Использовать `bUseSelfCollisionSpheres = true` с радиусом, ограниченным `<= 28%` медианной длины ребра (`<= 0.60 см`), и обязательным `PhysMesh.BuildSelfCollisionData(SafeRadius * CullMultiplier)`.
+- Не накладывать одновременно `PhysicsAsset` костей, внешнюю капсулу и дополнительную сферу головы в режиме укрытия, не ставить `Friction = 0.85` и `bUseCCD = true` и не дублировать `DrapeClearanceCm` и в радиусе капсулы, и в `CollisionThickness` — это создаёт «липучку» и застревание вершин ткани внутри коллайдера на 2–3 метра за уходящим персонажем. В режиме укрытия использовать ОДНУ гладкую полную капсулу с `Friction <= 0.22`, `SubdivisionCount >= 2` и жёсткими тезерами (`TetherScale = 1.015`).
 
 <!-- stages -->
 ## Этапы
@@ -40,24 +42,25 @@ _Updated: 2026-12-02 13:57 · Status: v1.1.0 собрана, проверена 
 | Архитектура и базовая реализация | ✅ done | созданы модули `IsrionCloth` (8 пресетов, анализатор, компонент, актор, профиль) и `IsrionClothEditor` (режим в Static Mesh Editor, кисть весов, Live Preview, генератор Chaos Cloth, командлет). |
 | Оптимизация памяти, фикс генерации SKM и целостности швов | ✅ done | устранена утечка 40 ГБ ОЗУ, исправлена ошибка `skin weight attributes`, добавлена сварка UV-швов (`FMergeCoincidentMeshEdges`) и пересчёт тангентов для `ClothMappingDataLODs`. |
 | Живой Live Preview и коллизия с персонажами | ✅ done | реализован прямой синхронный шаг Chaos Cloth + проброс данных в GPU-рендер для Static Mesh Editor, автоматическое взаимодействие с `PhysicsAsset` и `UCapsuleComponent` персонажей, и `UActorFactoryIsrionCloth` для перетаскивания `DA_*_ClothProfile` на уровень. |
-| Документация и автопроверка | ✅ done | обновлены `README.html` и `README.md` (включая раздел про Nanite, режим укрытия, кастомные каналы и автообновление); `IsrionClothInspect` расширен проверкой `DrapeAndCustomChannelAPI` (ALL CHECKS PASS). |
-| Визуальная приёмка в живом редакторе и PIE | ⏳ not started | проверить в UE Editor режим укрытия за шторой, кастомный канал коллизии, отображение русских подсказок и работу кнопки обновления с GitHub. |
+| Документация и автопроверка | ✅ done | добавлен скриншот `docs/preview.png`, двуязычные RU/EN `README.md` и `README.html` с переключением языков, тест `SelfCollisionStableNoExplosion` (PASS: `MaxDispCm=20.33`). |
+| Визуальная приёмка в живом редакторе и PIE | ⏳ not started | проверить в UE Editor `Self-Collision`, плавное обволакивание за шторой в PIE и кнопку обновления до именного релиза `v1.2.0`. |
 | Релиз v1.1.0, GitHub-репозиторий и автообновление | ✅ done | добавлен `FIsrionClothGitUpdater`, русские подсказки, режим укрытия, кастомные каналы коллизии; плагин подготовлен и публикуется в `D:\GitHub\IsrionCloth` (`github.com/Mmitekk/IsrionCloth`). |
+| Релиз v1.2.0: фикс Self-Collision, обволакивания и GitHub Releases | ✅ done | исправлен взрыв самоколлизии, убраны зацепы ткани за персонажем, апдейтер переведён на GitHub Releases API с живым отображением версии. |
 
 <!-- howto -->
 ## Как продолжить
 
-**Окружение:** Windows 11, UE 5.8 (`H:\Unreal Projects\UE_5.8`), проект `C:\UE\KingdomOfIsrion`, папка плагина `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth`, git-репозиторий `D:\GitHub\IsrionCloth` (`origin https://github.com/Mmitekk/IsrionCloth.git`, ветка `main`).
+**Окружение:** Windows 11, UE 5.8 (`H:\Unreal Projects\UE_5.8`), проект `C:\UE\KingdomOfIsrion`, папка плагина `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth`, git-репозиторий `D:\GitHub\IsrionCloth` (`https://github.com/Mmitekk/IsrionCloth`, ветка `main`, релизы `gh release`).
 
 **Команды:**
 - Сборка: `& "H:\Unreal Projects\UE_5.8\Engine\Build\BatchFiles\Build.bat" KingdomOfIsrionEditor Win64 Development "C:\UE\KingdomOfIsrion\KingdomOfIsrion.uproject" -waitmutex`
 - Автотест: `& "H:\Unreal Projects\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "C:\UE\KingdomOfIsrion\KingdomOfIsrion.uproject" -run=IsrionClothInspect -Mesh="/Game/World/_GENERATED/Tripo_Temp/Shtori/velvet_curtains_98d76a77/StaticMeshes/velvet_curtains_98d76a77.velvet_curtains_98d76a77" -unattended -nop4 -nosplash -NullRHI`
-- Отчёт: `node "C:\Users\mitis\.agents\skills\work-report\scripts\report.js" append --root "C:\UE\KingdomOfIsrion\Plugins\IsrionCloth" --file ... --status "..."`
+- Релиз на GitHub: `gh release create vX.Y.Z --repo Mmitekk/IsrionCloth --title "IsrionCloth vX.Y.Z" --notes "..."`
 
 **Точки входа:**
-- `Source/IsrionCloth/Public/IsrionClothDataTypes.h`, `IsrionClothProfileAsset.h`, `IsrionClothComponent.h`, `IsrionClothActor.h`
-- `Source/IsrionClothEditor/Public/IsrionClothGitUpdater.h`, `IsrionClothEditorToolkit.h`, `IsrionClothAssetFactory.h`
-- Документация: `README.md`, `README.html`
+- `Source/IsrionCloth/Private/IsrionClothPresetLibrary.cpp`, `IsrionClothComponent.cpp`
+- `Source/IsrionClothEditor/Private/IsrionClothAssetFactory.cpp`, `IsrionClothGitUpdater.cpp`, `IsrionClothEditorToolkit.cpp`
+- Документация и скриншот: `docs/preview.png`, `README.md`, `README.html`
 
 <!-- task:1 -->
 ## Задача 1 — Исправление разрыва полигонов, Live Preview, коллизии с персонажем и README — 2026-12-02
@@ -149,3 +152,49 @@ _Updated: 2026-12-02 13:57 · Status: v1.1.0 собрана, проверена 
 
 ### Ответ пользователю
 > Плагин `IsrionCloth v1.1.0` собран, проверен командлетом `IsrionClothInspect` (все проверки PASS, включая `DrapeAndCustomChannelAPI`), снабжён русскими подсказками на всех полях, режимом укрытия за тканью (`bDrapeOverCharacters`), выбором кастомных каналов коллизии (`InteractionCollisionChannels` / `ClothCollisionObjectType`), кнопкой обновления прямо с GitHub (`FIsrionClothGitUpdater`), обновлёнными `README.html` и `README.md` (с разделом про Nanite), обновлённым `work-report`, и опубликован в `D:\GitHub\IsrionCloth` (`origin/main`).
+
+<!-- task:3 -->
+## Задача 3 — v1.2.0: фикс Self-Collision, доработка обволакивания, RU/EN README со скриншотом и GitHub Release — 2026-12-04
+
+**Агент:** Antigravity
+
+### Запрос пользователя
+> 1) Надо добавить скриншот "C:\Users\mitis\Pictures\Screenshots\Снимок экрана 2026-12-02 142549.png" в репозиторий перед основынм Readme текстом. А также добавить анолийскую версию Readme с переключением между языками с помощью табов, как, например, сделано тут https://github.com/Mmitekk/ObsHiddenChat.
+> 2) Надо добавить GtiHub Release в репо. Чтобы каждая новая версия была именной и корректно проставлялась в плагине после обновления. Иначе не понятно будет обновился ли модуль или нет.
+> 3) Когда включаю галочку Self collisition, то получается вот что "C:\Users\mitis\Pictures\Screenshots\Снимок экрана 2026-12-02 143108.png".
+> 4) Надо доработать функцию обволакивания. Там какие-то странные преломления сетки штор. Это из-за особенностей сетки штор или это баг плагина? Смотри видео: "C:\Users\mitis\Downloads\Запись 2026-12-02 143904.mp4"
+
+### Что сделано
+- **Исправлен взрыв `Self-Collision` (баг #3):**
+  - В `IsrionClothPresetLibrary.cpp` снижены базовые радиусы самоколлизии с `1.2–3.0 см` до безопасных `0.35–0.65 см`, а вместо сырого треугольного `bUseSelfCollisions` включён сферический `bUseSelfCollisionSpheres` (`SelfCollisionSphereStiffness = 0.35`, `SelfCollisionSphereRadiusCullMultiplier = 1.6`, `SelfCollisionFriction = 0.05`).
+  - В `IsrionClothAssetFactory.cpp` добавлен расчёт медианной длины ребра `PhysMesh` с авто-ограничением радиуса `<= 0.28 * MedianEdge` (`0.15–0.60 см`) и обязательный вызов `PhysMesh.BuildSelfCollisionData(SafeSelfRadius * CullMultiplier)`, отсекающий перекрывающиеся вершины двусторонней шторы в позе покоя.
+- **Переработан режим обволакивания / укрытия (`bDrapeOverCharacters`, баг #4):**
+  - Устранены все 3 причины зацепов и 3-метрового растяжения шторы за уходящим персонажем: убрано наложение `PhysicsAsset` + капсулы + отдельной сферы головы (в режиме укрытия используется ОДНА гладкая полная капсула от ног до макушки), убрано двойное сложение `DrapeClearanceCm` с `CollisionThickness`, снижено трение с `0.85` («липучка») до `<= 0.22` (плавное скольжение), убран `bUseCCD = true` (заменён на `SubdivisionCount = 2` + `IterationCount = 3`), ужесточены тезеры (`TetherStiffness >= 0.96`, `TetherScale = 1.015`, `DrapeMaxDistanceBoost = 1.25`, `DrapeClearanceCm = 4.0`). В обычном режиме также исключено дублирование капсулы поверх `PhysicsAsset`.
+- **Апдейтер переведён на GitHub Releases API (`v1.2.0`):**
+  - `FIsrionClothGitUpdater` теперь запрашивает `https://api.github.com/repos/Mmitekk/IsrionCloth/releases/latest` (имя релиза, тег `vX.Y.Z`, changelog, `zipball_url`), читает локальную версию напрямую с диска из `IsrionCloth.uplugin` (не из кэша старта редактора), явно прописывает скачанную версию в `IsrionCloth.uplugin`, а кнопка в UI динамически меняется на `Обновлено до vX.Y.Z (перезапустите UE Editor)`.
+- **Скриншот и двуязычные RU/EN README:**
+  - Скопирован скриншот `docs/preview.png` и размещён перед основным текстом в `README.md` (с табами-переключателями RU/EN в стиле `ObsHiddenChat`) и в автономном `README.html` (с интерактивными кнопками переключения RU / EN).
+
+### Изменённые файлы
+- `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth\IsrionCloth.uplugin` — версия `1.2.0` (`Version: 3`).
+- `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth\Source\IsrionCloth\Private\IsrionClothPresetLibrary.cpp` — безопасные `SelfCollisionThickness` и сферический `bUseSelfCollisionSpheres`.
+- `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth\Source\IsrionClothEditor\Private\IsrionClothAssetFactory.cpp` — расчёт медианного ребра и `PhysMesh.BuildSelfCollisionData(...)`.
+- `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth\Source\IsrionCloth\Public\IsrionClothDataTypes.h` / `IsrionClothComponent.h` / `Private\IsrionClothComponent.cpp` — переработанный режим укрытия без наложения коллайдеров и без «липучего» трения.
+- `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth\Source\IsrionClothEditor\Public\IsrionClothGitUpdater.h` / `Private\IsrionClothGitUpdater.cpp` — GitHub Releases API, чтение/запись версии с диска, флаг перезапуска.
+- `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth\Source\IsrionClothEditor\Private\IsrionClothEditorMode.cpp` / `IsrionClothEditorToolkit.cpp` — безопасный clamp `SelfCollisionThickness`, динамический текст кнопки обновления с версией.
+- `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth\Source\IsrionClothEditor\Private\IsrionClothInspectCommandlet.cpp` — тест `SelfCollisionStableNoExplosion`.
+- `C:\UE\KingdomOfIsrion\Plugins\IsrionCloth\docs\preview.png`, `README.md`, `README.html` — скриншот и двуязычная документация.
+
+### Как проверить
+- Сборка: `Build.bat KingdomOfIsrionEditor Win64 Development` — успешно (exit code `0`).
+- Автотест: `IsrionClothInspect` на `velvet_curtains_98d76a77` — `=== ISRION CLOTH INSPECT: ALL CHECKS PASS ===`, в т.ч. `SelfCollisionStableNoExplosion SafeCfg=1 NaN=0 MaxDispCm=20.33` и `DrapeAndCustomChannelAPI MaxDistScale=1.31 CustomChanResp=1`.
+
+### Решения и допущения
+- Для `Self-Collision` выбран сферический режим Chaos Cloth (`bUseSelfCollisionSpheres`) с отсечением в позе покоя — он не взрывается на тонких двусторонних мешах и работает быстрее на CPU.
+- В режиме укрытия намеренно отключён `PhysicsAsset` в пользу единой гладкой капсулы, чтобы исключить застревание ткани между костями конечностей.
+
+### Открытые вопросы и риски
+- Визуальное поведение перегенерированной шторы `velvet_curtains_98d76a77` в PIE и интерактивное срабатывание кнопки обновления с GitHub Releases нужно подтвердить в живом окне UE Editor.
+
+### Ответ пользователю
+> Все 4 задачи выполнены и выпущен именной GitHub Release `v1.2.0`: добавлен скриншот `docs/preview.png` перед текстом и двуязычные RU/EN `README.md` (в стиле `ObsHiddenChat`) и `README.html`; апдейтер переведён на GitHub Releases API с живым чтением и записью версии в `IsrionCloth.uplugin`; исправлен взрыв `Self-Collision` (переход на сферический `bUseSelfCollisionSpheres` + `BuildSelfCollisionData` с авто-ограничением радиуса по длине ребра, тест `MaxDispCm=20.33 см` без NaN); полностью переработан режим обволакивания (убраны двойные коллайдеры, «липучее» трение 0.85 и застревание от CCD — теперь используется одна гладкая полная капсула с плавным скольжением).

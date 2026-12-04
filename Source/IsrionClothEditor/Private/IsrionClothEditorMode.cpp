@@ -1528,7 +1528,7 @@ void UIsrionClothEditorMode::PushLivePreviewPhysicsParams()
 					Params.CollisionThickness,
 					Params.FrictionCoefficient,
 					false,
-					Params.SelfCollisionThickness);
+					FMath::Clamp(Params.SelfCollisionThickness, 0.15f, 0.60f));
 				ClothInteractor->SetDamping(Params.DampingCoefficient, Params.LocalDampingCoefficient);
 				ClothInteractor->SetGravity(Params.GravityScale, false, FVector(0.0, 0.0, -980.665));
 				ClothInteractor->SetAnimDrive(

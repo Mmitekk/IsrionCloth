@@ -30,8 +30,8 @@ FIsrionClothPhysicsParams UIsrionClothPresetLibrary::GetBasePresetParams(EIsrion
 		P.Lift = 0.45f;
 		P.GravityScale = 0.72f;
 		P.CollisionThickness = 0.8f;
-		P.FrictionCoefficient = 0.30f;
-		P.SelfCollisionThickness = 1.2f;
+		P.FrictionCoefficient = 0.25f;
+		P.SelfCollisionThickness = 0.35f;
 		P.MaxDistanceCm = 85.0f;
 		P.IterationCount = 2;
 		P.MaxIterationCount = 8;
@@ -59,8 +59,8 @@ FIsrionClothPhysicsParams UIsrionClothPresetLibrary::GetBasePresetParams(EIsrion
 		P.Lift = 0.24f;
 		P.GravityScale = 0.92f;
 		P.CollisionThickness = 1.0f;
-		P.FrictionCoefficient = 0.45f;
-		P.SelfCollisionThickness = 1.6f;
+		P.FrictionCoefficient = 0.30f;
+		P.SelfCollisionThickness = 0.40f;
 		P.MaxDistanceCm = 70.0f;
 		P.IterationCount = 2;
 		P.MaxIterationCount = 10;
@@ -87,9 +87,9 @@ FIsrionClothPhysicsParams UIsrionClothPresetLibrary::GetBasePresetParams(EIsrion
 		P.Drag = 0.14f;
 		P.Lift = 0.08f;
 		P.GravityScale = 1.15f;
-		P.CollisionThickness = 1.4f;
-		P.FrictionCoefficient = 0.72f;
-		P.SelfCollisionThickness = 2.2f;
+		P.CollisionThickness = 1.2f;
+		P.FrictionCoefficient = 0.38f;
+		P.SelfCollisionThickness = 0.50f;
 		P.MaxDistanceCm = 48.0f;
 		P.IterationCount = 3;
 		P.MaxIterationCount = 12;
@@ -117,8 +117,8 @@ FIsrionClothPhysicsParams UIsrionClothPresetLibrary::GetBasePresetParams(EIsrion
 		P.Lift = 0.16f;
 		P.GravityScale = 1.0f;
 		P.CollisionThickness = 1.2f;
-		P.FrictionCoefficient = 0.55f;
-		P.SelfCollisionThickness = 1.8f;
+		P.FrictionCoefficient = 0.35f;
+		P.SelfCollisionThickness = 0.45f;
 		P.MaxDistanceCm = 42.0f;
 		P.IterationCount = 2;
 		P.MaxIterationCount = 10;
@@ -145,9 +145,9 @@ FIsrionClothPhysicsParams UIsrionClothPresetLibrary::GetBasePresetParams(EIsrion
 		P.Drag = 0.12f;
 		P.Lift = 0.06f;
 		P.GravityScale = 1.12f;
-		P.CollisionThickness = 1.5f;
-		P.FrictionCoefficient = 0.78f;
-		P.SelfCollisionThickness = 2.4f;
+		P.CollisionThickness = 1.4f;
+		P.FrictionCoefficient = 0.45f;
+		P.SelfCollisionThickness = 0.55f;
 		P.MaxDistanceCm = 28.0f;
 		P.IterationCount = 3;
 		P.MaxIterationCount = 12;
@@ -175,8 +175,8 @@ FIsrionClothPhysicsParams UIsrionClothPresetLibrary::GetBasePresetParams(EIsrion
 		P.Lift = 0.14f;
 		P.GravityScale = 1.02f;
 		P.CollisionThickness = 1.0f;
-		P.FrictionCoefficient = 0.65f;
-		P.SelfCollisionThickness = 1.5f;
+		P.FrictionCoefficient = 0.40f;
+		P.SelfCollisionThickness = 0.45f;
 		P.MaxDistanceCm = 35.0f;
 		P.IterationCount = 2;
 		P.MaxIterationCount = 10;
@@ -203,9 +203,9 @@ FIsrionClothPhysicsParams UIsrionClothPresetLibrary::GetBasePresetParams(EIsrion
 		P.Drag = 0.08f;
 		P.Lift = 0.04f;
 		P.GravityScale = 1.25f;
-		P.CollisionThickness = 2.0f;
-		P.FrictionCoefficient = 0.85f;
-		P.SelfCollisionThickness = 3.0f;
+		P.CollisionThickness = 1.6f;
+		P.FrictionCoefficient = 0.55f;
+		P.SelfCollisionThickness = 0.65f;
 		P.MaxDistanceCm = 24.0f;
 		P.IterationCount = 4;
 		P.MaxIterationCount = 14;
@@ -233,8 +233,8 @@ FIsrionClothPhysicsParams UIsrionClothPresetLibrary::GetBasePresetParams(EIsrion
 		P.Lift = 0.35f;
 		P.GravityScale = 0.88f;
 		P.CollisionThickness = 1.0f;
-		P.FrictionCoefficient = 0.40f;
-		P.SelfCollisionThickness = 1.5f;
+		P.FrictionCoefficient = 0.30f;
+		P.SelfCollisionThickness = 0.40f;
 		P.MaxDistanceCm = 90.0f;
 		P.IterationCount = 2;
 		P.MaxIterationCount = 10;
@@ -325,8 +325,15 @@ void UIsrionClothPresetLibrary::ApplyParamsToChaosConfig(
 
 		Config->CollisionThickness = Params.CollisionThickness;
 		Config->FrictionCoefficient = Params.FrictionCoefficient;
-		Config->bUseSelfCollisions = Params.bUseSelfCollisions;
-		Config->SelfCollisionThickness = Params.SelfCollisionThickness;
+		// Use culled self-collision spheres instead of raw triangle-point self-collision so
+		// double-sided/thin meshes (like curtains) never explode from rest-pose penetration.
+		Config->bUseSelfCollisions = false;
+		Config->SelfCollisionThickness = FMath::Clamp(Params.SelfCollisionThickness, 0.20f, 0.75f);
+		Config->SelfCollisionFriction = 0.05f;
+		Config->bUseSelfCollisionSpheres = Params.bUseSelfCollisions;
+		Config->SelfCollisionSphereRadius = FMath::Clamp(Params.SelfCollisionThickness, 0.20f, 0.65f);
+		Config->SelfCollisionSphereStiffness = 0.35f;
+		Config->SelfCollisionSphereRadiusCullMultiplier = 1.6f;
 
 		Config->DampingCoefficient = Params.DampingCoefficient;
 		Config->LocalDampingCoefficient = Params.LocalDampingCoefficient;

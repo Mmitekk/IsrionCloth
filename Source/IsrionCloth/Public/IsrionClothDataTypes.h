@@ -182,14 +182,14 @@ struct ISRIONCLOTH_API FIsrionClothSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Collision", meta = (DisplayName = "Каналы взаимодействия", ToolTip = "Список каналов коллизии (включая кастомные из Project Settings), объекты на которых будут толкать и раздвигать ткань. По умолчанию Pawn и PhysicsBody."))
 	TArray<TEnumAsByte<ECollisionChannel>> InteractionCollisionChannels = { ECC_Pawn, ECC_PhysicsBody };
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Collision|Hide & Drape", meta = (DisplayName = "Обволакивать персонажа (укрытие)", ToolTip = "Режим укрытия (например, для пряток за шторой): включает CCD от протыкания, повышает толщину коллизии, трение и запас растяжения, чтобы ткань плотно накрывала силуэт персонажа, не пропуская его тело наружу."))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Collision|Hide & Drape", meta = (DisplayName = "Обволакивать персонажа (укрытие)", ToolTip = "Режим укрытия (прятки за шторой/покрывалом): строит единую гладкую защитную капсулу вокруг тела и головы персонажа (без карманов PhysicsAsset), снижает трение для плавного скольжения, повышает подшаги и сохраняет жёсткие тезеры от растягивания, чтобы ткань мягко накрывала силуэт без зацепов."))
 	bool bDrapeOverCharacters = false;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Collision|Hide & Drape", meta = (DisplayName = "Зазор укрытия (см)", ClampMin = "1.0", ClampMax = "25.0", UIMin = "2.0", UIMax = "15.0", EditCondition = "bDrapeOverCharacters", ToolTip = "Дополнительный защитный отступ в сантиметрах вокруг тела персонажа в режиме укрытия, чтобы сетка игрока не проглядывала сквозь ткань."))
-	float DrapeClearanceCm = 6.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Collision|Hide & Drape", meta = (DisplayName = "Зазор укрытия (см)", ClampMin = "1.0", ClampMax = "20.0", UIMin = "1.0", UIMax = "12.0", EditCondition = "bDrapeOverCharacters", ToolTip = "Дополнительный защитный отступ гладкой оболочки вокруг тела и головы персонажа в режиме укрытия (см), чтобы сетка игрока не проглядывала сквозь ткань."))
+	float DrapeClearanceCm = 4.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Collision|Hide & Drape", meta = (DisplayName = "Запас растяжения при укрытии", ClampMin = "1.0", ClampMax = "3.0", UIMin = "1.0", UIMax = "2.5", EditCondition = "bDrapeOverCharacters", ToolTip = "Множитель допустимого отклонения ткани (MaxDistance), позволяющий шторе свободно выгибаться вокруг спрятавшегося за ней персонажа."))
-	float DrapeMaxDistanceBoost = 1.6f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Collision|Hide & Drape", meta = (DisplayName = "Запас растяжения при укрытии", ClampMin = "1.0", ClampMax = "2.0", UIMin = "1.0", UIMax = "1.6", EditCondition = "bDrapeOverCharacters", ToolTip = "Множитель допустимого отклонения ткани (MaxDistanceScale), позволяющий шторе мягко огибать персонажа без резинового растяжения."))
+	float DrapeMaxDistanceBoost = 1.25f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Performance", meta = (DisplayName = "Бюджет симул. сетки (тр.)", ClampMin = "500", ClampMax = "12000", UIMin = "500", UIMax = "10000", ToolTip = "Максимальное число треугольников физической прокси-сетки Chaos Cloth. Оптимально 2000–4000 тр. для стабильных 60+ FPS без утечек памяти."))
 	int32 MaxSimTriangles = 3000;

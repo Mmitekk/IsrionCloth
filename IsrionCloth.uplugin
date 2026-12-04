@@ -1,7 +1,7 @@
 {
 	"FileVersion": 3,
-	"Version": 2,
-	"VersionName": "1.1.0",
+	"Version": 3,
+	"VersionName": "1.2.0",
 	"FriendlyName": "Isrion Cloth",
 	"Description": "Автоматическая симуляция тканей на базе Chaos Cloth для UE 5.8: 8 пресетов, кисть весов в Static Mesh Editor, Live Preview, режим укрытия персонажа, кастомные каналы коллизии и обновление с GitHub.",
 	"Category": "Physics",
