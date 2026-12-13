@@ -55,6 +55,7 @@ void FIsrionClothEditorModule::ShutdownModule()
 
 void FIsrionClothEditorModule::RegisterStaticMeshEditorToolbarExtension()
 {
+	// Register once via ToolMenus (AssetEditor.StaticMeshEditor.ToolBar) so the button is never duplicated
 	ToolMenusStartupCallbackHandle = UToolMenus::RegisterStartupCallback(
 		FSimpleMulticastDelegate::FDelegate::CreateRaw(this, &FIsrionClothEditorModule::ExtendStaticMeshEditorToolbar)
 	);
@@ -62,70 +63,6 @@ void FIsrionClothEditorModule::RegisterStaticMeshEditorToolbarExtension()
 	if (UToolMenus::Get()->IsMenuRegistered("AssetEditor.StaticMeshEditor.ToolBar"))
 	{
 		ExtendStaticMeshEditorToolbar();
-	}
-
-	if (FModuleManager::Get().IsModuleLoaded("StaticMeshEditor"))
-	{
-		IStaticMeshEditorModule& StaticMeshEditorModule = FModuleManager::GetModuleChecked<IStaticMeshEditorModule>("StaticMeshEditor");
-		IStaticMeshEditorModule::FStaticMeshEditorToolbarExtender ExtenderDelegate =
-			IStaticMeshEditorModule::FStaticMeshEditorToolbarExtender::CreateLambda(
-				[](const TSharedRef<FUICommandList> CommandList, TSharedRef<IStaticMeshEditor> StaticMeshEditor)
-				{
-					TSharedRef<FExtender> Extender = MakeShared<FExtender>();
-					Extender->AddToolBarExtension(
-						"Asset",
-						EExtensionHook::After,
-						CommandList,
-						FToolBarExtensionDelegate::CreateLambda([WeakEditor = TWeakPtr<IStaticMeshEditor>(StaticMeshEditor)](FToolBarBuilder& ToolbarBuilder)
-						{
-							ToolbarBuilder.AddToolBarButton(
-								FUIAction(
-									FExecuteAction::CreateLambda([WeakEditor]()
-									{
-										TSharedPtr<IStaticMeshEditor> Editor = WeakEditor.Pin();
-										if (!Editor.IsValid())
-										{
-											return;
-										}
-										FEditorModeTools& ModeTools = Editor->GetEditorModeManager();
-										if (ModeTools.IsModeActive(UIsrionClothEditorMode::ModeID))
-										{
-											ModeTools.DeactivateMode(UIsrionClothEditorMode::ModeID);
-										}
-										else
-										{
-											ModeTools.ActivateMode(UIsrionClothEditorMode::ModeID);
-											if (UIsrionClothEditorMode* Mode = Cast<UIsrionClothEditorMode>(ModeTools.GetActiveScriptableMode(UIsrionClothEditorMode::ModeID)))
-											{
-												UStaticMesh* TargetSM = Editor->GetStaticMesh();
-												if (Mode->GetTargetMesh() != TargetSM)
-												{
-													Mode->SetTargetMesh(TargetSM);
-												}
-											}
-										}
-									}),
-									FCanExecuteAction(),
-									FIsActionChecked::CreateLambda([WeakEditor]()
-									{
-										TSharedPtr<IStaticMeshEditor> Editor = WeakEditor.Pin();
-										return Editor.IsValid() && Editor->GetEditorModeManager().IsModeActive(UIsrionClothEditorMode::ModeID);
-									})
-								),
-								NAME_None,
-								LOCTEXT("ClothToolbarBtn", "Isrion Cloth"),
-								LOCTEXT("ClothToolbarBtnTooltip", "Открыть режим Isrion Cloth (пресеты ткани, кисть весов, Live Preview)"),
-								FSlateIcon(FAppStyle::GetAppStyleSetName(), "ClassIcon.ClothingAssetBase"),
-								EUserInterfaceActionType::ToggleButton
-							);
-						})
-					);
-					return Extender;
-				}
-			);
-
-		StaticMeshToolbarExtenderHandle = ExtenderDelegate.GetHandle();
-		StaticMeshEditorModule.GetAllStaticMeshEditorToolbarExtenders().Add(ExtenderDelegate);
 	}
 }
 
